@@ -662,10 +662,11 @@ function resume(){
 let gestured = false;
 function firstGesture(){ if (gestured) return; gestured = true; unlockAudio(); }
 document.addEventListener('pointerdown', () => { if (!gestured){ firstGesture(); if (S.stage && S.stage !== 'intro') musicFor(S.stage); } }, { capture: true });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.introSeen) save(); });
 
 /* ============ start ============ */
 const params = new URLSearchParams(location.search);
+if (params.has('reset')){ try { localStorage.removeItem(KEY); } catch(e){} S = { timers: {}, tiles: {}, digits: [] }; history.replaceState(null, '', location.pathname); }
 const card = params.get('card');
 if (card){ history.replaceState(null, '', location.pathname); const res = handleCard(card); if (res.ok){ hunt(); } else if (S.introSeen) welcome(); else intro(); }
 else if (S.introSeen && S.stage) welcome();
