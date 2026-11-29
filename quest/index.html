@@ -421,13 +421,70 @@ function board(el, r, locked){
   });
   place();
   let sel = null, onSolved = null, active = !locked;
-  el.addEventListener('click', e => {
-    const t = e.target.closest('.tile'); if (!t || !active) return;
-    if (!sel){ sel = t; t.classList.add('sel'); sfx('tap', .35); vibrate(8); return; }
-    if (sel === t){ t.classList.remove('sel'); sel = null; return; }
-    const a = S.tiles[key], i = a.indexOf(+sel.dataset.c), j = a.indexOf(+t.dataset.c); [a[i], a[j]] = [a[j], a[i]]; save();
-    sel.classList.remove('sel'); sel = null; sfx('swap', .35); place();
+  const tileAt = slot => el.querySelector(`.tile[data-c="${S.tiles[key][slot]}"]`);
+  const checkSolved = () => {
+    const a = S.tiles[key];
     if (a.every((v, k) => v === k)){ active = false; setTimeout(() => { el.classList.add('solved'); sfx('solve', .6); burst(W/2, H/2, 140); vibrate([30, 40, 60]); onSolved && onSolved(); }, 500); }
+  };
+  // swap two pieces; `glide` = the dragged piece, which flies from where the finger left it into its new slot
+  const swap = (t1, t2, glide) => {
+    const a = S.tiles[key], i = a.indexOf(+t1.dataset.c), j = a.indexOf(+t2.dataset.c); [a[i], a[j]] = [a[j], a[i]]; save();
+    if (glide){
+      const before = glide.getBoundingClientRect();
+      glide.classList.add('drag'); glide.style.transform = 'none'; place();
+      const after = glide.getBoundingClientRect();
+      glide.style.transform = `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(1.08)`;
+      void glide.offsetWidth; glide.classList.remove('drag'); glide.classList.add('settle'); glide.style.transform = '';
+      setTimeout(() => glide.classList.remove('settle'), 380);
+    } else place();
+    sfx('swap', .35); vibrate(12); checkSolved();
+  };
+  // ---- drag & drop (touch + mouse) ----
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    const t = e.target.closest('.tile'); if (!t || !active || e.button > 0) return;
+    e.preventDefault(); t.setPointerCapture(e.pointerId);
+    const br = el.getBoundingClientRect();
+    drag = { t, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, target: null, br };
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.moved){
+      if (Math.hypot(dx, dy) < 7) return;
+      drag.moved = true; if (sel){ sel.classList.remove('sel'); sel = null; }
+      drag.t.classList.add('drag'); el.classList.add('dragging'); sfx('tap', .3); vibrate(8);
+    }
+    drag.t.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+    const col = Math.floor((e.clientX - drag.br.left) / drag.br.width * n), row = Math.floor((e.clientY - drag.br.top) / drag.br.height * n);
+    const inside = col >= 0 && col < n && row >= 0 && row < n;
+    const tgt = inside ? tileAt(row * n + col) : null;
+    if (tgt !== drag.target){ drag.target && drag.target.classList.remove('target'); drag.target = (tgt && tgt !== drag.t) ? tgt : null; drag.target && drag.target.classList.add('target'); }
+  });
+  const endDrag = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null; el.classList.remove('dragging');
+    if (!d.moved){                                   // a tap: tap-two-pieces still works
+      const t = d.t;
+      if (!sel){ sel = t; t.classList.add('sel'); sfx('tap', .35); vibrate(8); return; }
+      if (sel === t){ t.classList.remove('sel'); sel = null; return; }
+      const s = sel; sel.classList.remove('sel'); sel = null; swap(s, t); return;
+    }
+    d.target && d.target.classList.remove('target');
+    if (d.target && e.type === 'pointerup') swap(d.t, d.target, d.t);
+    else {                                            // dropped outside: spring back home
+      d.t.classList.remove('drag'); d.t.classList.add('settle'); d.t.style.transform = '';
+      setTimeout(() => d.t.classList.remove('settle'), 380);
+    }
+  };
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+  // keyboard (Enter/Space on a focused piece) keeps the tap-to-swap behaviour
+  el.addEventListener('click', e => {
+    if (e.detail !== 0) return; const t = e.target.closest('.tile'); if (!t || !active) return;
+    if (!sel){ sel = t; t.classList.add('sel'); return; }
+    if (sel === t){ t.classList.remove('sel'); sel = null; return; }
+    const s = sel; sel.classList.remove('sel'); sel = null; swap(s, t);
   });
   return { unlock(){ el.classList.remove('locked'); const pl = el.querySelector('.padlock'); if (pl){ pl.style.transition = 'opacity .6s, transform .6s'; pl.style.opacity = 0; pl.style.transform = 'scale(1.6)'; setTimeout(() => pl.remove(), 700); } active = true; },
            solved(fn){ onSolved = fn; }, peek(){ const p = el.querySelector('.peek'); p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 2200); } };
@@ -437,7 +494,7 @@ function phasePuzzle(r){
   const head = r === 1 ? 'The magic mirror' : r === 4 ? 'The last mirror' : 'The mirror wakes up';
   const lede = r === 1 ? 'It shows where magic hides, but it broke into pieces. Mend it.' : r === 4 ? 'Mend it, and it will show you where your treasure waits.' : 'Mend it to see where your next clue card hides.';
   show(`<div class="eyebrow">${head}</div><p class="lede veil">${lede}</p><div class="board" id="bd"></div>
-    <p class="small">Tap two pieces to swap them</p><button class="chip" id="peekBtn" hidden>👁 Peek at the picture</button>`, { bind: el => {
+    <p class="small">Drag a piece onto another to swap them</p><button class="chip" id="peekBtn" hidden>👁 Peek at the picture</button>`, { bind: el => {
       const b = board($('#bd', el), r, false);
       b.solved(() => solvedPuzzle(r));
       const key = r + 'p'; startTimer(key);
