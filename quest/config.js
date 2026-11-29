@@ -4,7 +4,7 @@ window.QUEST = {
   code: ['1', '2', '3'],            // PLACEHOLDER: set to the real lock code
 
   // Background song for the Birthday Wrap (YouTube video ID)
-  songId: 'FeKRtRvo7Qc',            // PLACEHOLDER: swap for her song
+  songId: 'CnEqrgMlWLQ',            // main song (chosen by Muffi)
 
   // The video wish shown after she enters all three digits (put the file in img/)
   video: null,                      // PLACEHOLDER: e.g. 'img/wish.mp4'
