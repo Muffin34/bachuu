@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our Year, Wrapped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.stage{position:fixed;inset:0;display:flex;justify-content:center}
+.phone{position:relative;width:100%;max-width:440px;height:100%;overflow:hidden}
+.bars{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:4px;z-index:5}
+.bars span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.bars i{display:block;height:100%;width:0;background:#fff}
+.brand{position:absolute;top:max(26px,calc(env(safe-area-inset-top) + 14px));left:16px;z-index:5;font:800 13px Inter;letter-spacing:.04em;opacity:.9}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:80px 26px 60px;opacity:0;pointer-events:none;transition:opacity .4s}
+.slide.on{opacity:1}
+.big{font-family:"Archivo Black",Impact,sans-serif;line-height:.92;letter-spacing:-.02em}
+.shape{position:absolute;border-radius:50%;opacity:.9}
+.on .shape{animation:float 6s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(20px,-30px) rotate(25deg) scale(1.1)}}
+.rise{opacity:0;transform:translateY(30px)}
+.on .rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+.on .d1{animation-delay:.25s}.on .d2{animation-delay:.6s}.on .d3{animation-delay:1s}.on .d4{animation-delay:1.4s}
+@keyframes rise{to{opacity:1;transform:none}}
+.tap{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.55;z-index:5}
+/* slide colours */
+.s1{background:#1ed760;color:#0b0b0b}.s2{background:#ff4f8b}.s3{background:#2d46b9}.s4{background:#f9b72e;color:#1a0f00}.s5{background:#0b0b0b}
+.list li{list-style:none;display:flex;align-items:baseline;gap:14px;font-weight:800;font-size:clamp(22px,6vw,30px);padding:8px 0;border-bottom:2px solid rgba(255,255,255,.18)}
+.list li b{font-family:"Archivo Black";font-size:.9em;opacity:.6;width:1.4em}
+.list li small{margin-left:auto;font-weight:600;font-size:14px;opacity:.75}
+</style>
+</head>
+<body>
+<div class="stage"><div class="phone" id="phone">
+  <div class="bars" id="bars"></div>
+  <div class="brand">💛 Our Wrapped</div>
+
+  <section class="slide s1">
+    <div class="shape" style="width:260px;height:260px;background:#0b0b0b;right:-90px;top:12%"></div>
+    <div class="shape" style="width:120px;height:120px;background:#fff;left:-30px;bottom:14%;border-radius:24px"></div>
+    <p class="rise" style="font-weight:800;font-size:18px">Tasneem,</p>
+    <h1 class="big rise d1" style="font-size:clamp(54px,15vw,78px);margin-top:10px">your year<br>with Muffi<br>is ready.</h1>
+    <p class="rise d2" style="font-weight:600;margin-top:22px;font-size:16px">Let's see what you two have been up to 🎧</p>
+  </section>
+
+  <section class="slide s2">
+    <div class="shape" style="width:300px;height:300px;background:#ffd166;left:-120px;top:-60px"></div>
+    <p class="rise" style="font-weight:800;font-size:20px;position:relative">This year you sent each other</p>
+    <h1 class="big rise d1" style="font-size:clamp(78px,24vw,120px);margin:14px 0;position:relative"><span data-count="34074">0</span></h1>
+    <p class="rise d2" style="font-weight:800;font-size:24px;position:relative">messages.</p>
+    <p class="rise d3" style="font-weight:600;margin-top:18px;opacity:.9;position:relative">That's more than 100 a day. Every day.</p>
+  </section>
+
+  <section class="slide s3">
+    <div class="shape" style="width:220px;height:220px;background:#ff4f8b;right:-60px;bottom:8%;border-radius:40px"></div>
+    <p class="rise" style="font-weight:800;font-size:20px">Your top words</p>
+    <ul class="list rise d1" style="margin-top:18px">
+      <li><b>1</b>okie<small>725×</small></li>
+      <li><b>2</b>bachuu<small>719×</small></li>
+      <li><b>3</b>👉🏻👈🏻<small>671×</small></li>
+      <li><b>4</b>I love you<small>209×</small></li>
+      <li><b>5</b>I love you more<small>47×</small></li>
+    </ul>
+  </section>
+
+  <section class="slide s4">
+    <div class="shape" style="width:280px;height:280px;background:#ff4f8b;left:-80px;bottom:-60px"></div>
+    <p class="rise" style="font-weight:800;font-size:20px;position:relative">Your top artist this year</p>
+    <div class="rise d1" style="width:190px;height:190px;border-radius:50%;margin:22px 0;background:#1a0f00;display:grid;place-items:center;font-size:84px;position:relative">🧑🏻‍💻</div>
+    <h1 class="big rise d2" style="font-size:clamp(60px,17vw,84px);position:relative">Muffi</h1>
+    <p class="rise d3" style="font-weight:800;margin-top:12px;position:relative">You're in his top 0.001% of listeners. Actually, you're the only one.</p>
+  </section>
+
+  <section class="slide s5">
+    <div class="shape" style="width:340px;height:340px;background:radial-gradient(circle,#ff4f8b,transparent 70%);left:50%;top:45%;transform:translate(-50%,-50%)"></div>
+    <p class="rise" style="font-weight:800;font-size:20px;position:relative;text-align:center">And your #1 memory of the year…</p>
+    <h1 class="rise d2" style="font-family:Caveat,cursive;font-weight:500;font-size:clamp(56px,16vw,80px);line-height:1;text-align:center;margin-top:26px;position:relative;color:#ffd166">Happy Birthday,<br>Bachuu 💛</h1>
+    <p class="rise d3" style="text-align:center;margin-top:20px;opacity:.8;position:relative">In the real version, a video from Muffi plays here.</p>
+  </section>
+
+  <div class="tap" id="tapTxt">Tap to continue</div>
+</div></div>
+<script>
+const slides=[...document.querySelectorAll('.slide')], bars=document.getElementById('bars'), DUR=5200;
+bars.innerHTML=slides.map(()=>'<span><i></i></span>').join('');
+const fills=[...bars.querySelectorAll('i')];
+let cur=-1, t0=0, raf;
+function go(n){
+  if(n<0) n=0; if(n>=slides.length){ n=slides.length-1; }
+  cur=n; t0=performance.now();
+  slides.forEach((s,i)=>{ s.classList.remove('on'); void s.offsetWidth; if(i===n) s.classList.add('on'); });
+  fills.forEach((f,i)=>f.style.width=i<n?'100%':'0%');
+  slides[n].querySelectorAll('[data-count]').forEach(el=>{ const T=+el.dataset.count, s=performance.now();
+    (function c(t){ const p=Math.min((t-s)/1600,1); el.textContent=Math.round(T*(1-Math.pow(1-p,3))).toLocaleString('en-IN'); if(p<1) requestAnimationFrame(c); })(s); });
+  document.getElementById('tapTxt').style.opacity = n===slides.length-1 ? 0 : .55;
+}
+function loop(t){ const p=Math.min((t-t0)/DUR,1); fills[cur].style.width=(p*100)+'%'; if(p>=1 && cur<slides.length-1) go(cur+1); raf=requestAnimationFrame(loop); }
+document.getElementById('phone').addEventListener('click',e=>{ const r=e.currentTarget.getBoundingClientRect(); go(e.clientX-r.left < r.width*.3 ? cur-1 : cur+1); });
+addEventListener('keydown',e=>{ if(e.key==='ArrowRight') go(cur+1); if(e.key==='ArrowLeft') go(cur-1); });
+go(0); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Make a Wish</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120a14;--gold:#ffd27a;--pink:#ff8fb3;--text:#fff4ea;--muted:rgba(255,240,230,.6)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 80% 60% at 50% 70%,#3a1630 0%,#120a14 70%)}
+body.dark{background:radial-gradient(ellipse 80% 60% at 50% 70%,#1a0c18 0%,#07040a 70%)}
+body{transition:background 1.5s}
+#glow{position:fixed;left:50%;top:58%;width:520px;height:520px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,190,90,.28),transparent 65%);pointer-events:none;transition:opacity 1s}
+h1{font-family:Caveat,cursive;font-weight:500;font-size:clamp(40px,11vw,64px);color:var(--gold);text-align:center;line-height:1;min-height:1em;padding:0 16px;
+  text-shadow:0 0 30px rgba(255,200,110,.4)}
+#sub{font-size:14px;color:var(--muted);margin-top:10px;text-align:center;padding:0 16px;min-height:1.4em}
+
+.cake{position:relative;width:240px;height:250px;margin-top:40px}
+.tier{position:absolute;left:50%;transform:translateX(-50%);border-radius:14px 14px 10px 10px}
+.t1{bottom:0;width:240px;height:96px;background:linear-gradient(#f7c1d4,#e98aaf)}
+.t2{bottom:88px;width:180px;height:80px;background:linear-gradient(#fff1e6,#f3d6c2)}
+.drip{position:absolute;left:0;right:0;top:0;height:24px;border-radius:14px 14px 0 0;
+  background:radial-gradient(circle at 10% 100%,transparent 9px,currentColor 10px) 0 0/30px 30px repeat-x}
+.t1 .drip{color:#fff1e6}.t2 .drip{color:#ff8fb3}
+.plate{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);width:290px;height:20px;border-radius:50%;background:linear-gradient(#e8e0ea,#a99cab)}
+.dots{position:absolute;inset:40px 16px 12px;background:radial-gradient(circle,#fff 2px,transparent 3px) 0 0/26px 22px;opacity:.6}
+.candles{position:absolute;bottom:166px;left:50%;transform:translateX(-50%);display:flex;gap:34px}
+.candle{position:relative;width:12px;height:52px;border-radius:4px;cursor:pointer;
+  background:repeating-linear-gradient(135deg,#fff 0 6px,#ff8fb3 6px 12px)}
+.candle::before{content:"";position:absolute;left:50%;top:-8px;width:2px;height:8px;background:#3a2a2a;transform:translateX(-50%)}
+.flame{position:absolute;left:50%;bottom:58px;width:16px;height:28px;transform:translateX(-50%);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  background:radial-gradient(ellipse at 50% 75%,#fff 0 18%,#ffe08a 30%,#ff9d2e 60%,rgba(255,80,0,0) 72%);
+  filter:drop-shadow(0 0 10px rgba(255,170,60,.9));transform-origin:50% 100%;animation:flick .12s infinite alternate}
+@keyframes flick{from{transform:translateX(-50%) scale(1,1) rotate(-2deg)}to{transform:translateX(-50%) scale(.94,1.06) rotate(2deg)}}
+.candle.out .flame{animation:none;opacity:0;transform:translateX(-50%) scale(.2);transition:opacity .4s, transform .4s}
+.smoke{position:absolute;left:50%;bottom:56px;width:8px;height:8px;border-radius:50%;background:rgba(220,220,230,.5);opacity:0;pointer-events:none}
+.candle.out .smoke{animation:smoke 2s ease-out forwards}
+@keyframes smoke{0%{opacity:.7;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-30%,-90px) scale(5)}}
+
+#micBtn{margin-top:46px;padding:15px 26px;border-radius:999px;border:1px solid rgba(255,210,122,.5);background:rgba(255,210,122,.08);color:var(--gold);
+  font:500 14px Inter,sans-serif;letter-spacing:.08em;cursor:pointer}
+#micBtn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#meter{width:180px;height:4px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:14px;overflow:hidden;opacity:0;transition:opacity .4s}
+#meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .08s}
+#meter.on{opacity:1}
+canvas{position:fixed;inset:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="glow"></div>
+<h1 id="title">Make a wish, Tasneem</h1>
+<p id="sub">Then blow out the candles 🎂</p>
+<div class="cake" aria-label="Birthday cake with three candles">
+  <div class="plate"></div>
+  <div class="tier t1"><div class="drip"></div><div class="dots"></div></div>
+  <div class="tier t2"><div class="drip"></div></div>
+  <div class="candles">
+    <div class="candle" role="button" aria-label="Candle 1"><span class="flame"></span><span class="smoke"></span></div>
+    <div class="candle" role="button" aria-label="Candle 2"><span class="flame"></span><span class="smoke"></span></div>
+    <div class="candle" role="button" aria-label="Candle 3"><span class="flame"></span><span class="smoke"></span></div>
+  </div>
+</div>
+<button id="micBtn">🎤 Tap, then blow into your phone</button>
+<div id="meter"><i></i></div>
+<canvas id="fx"></canvas>
+<script>
+const candles=[...document.querySelectorAll('.candle')], sub=document.getElementById('sub'), btn=document.getElementById('micBtn');
+let done=false, stream, raf;
+function blowOne(){ const c=candles.find(c=>!c.classList.contains('out')); if(c) c.classList.add('out'); check(); }
+function check(){ if(!done && candles.every(c=>c.classList.contains('out'))){ done=true; celebrate(); } }
+candles.forEach(c=>c.addEventListener('click',()=>{ c.classList.add('out'); check(); }));
+
+btn.addEventListener('click', async ()=>{
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){ sub.textContent='No mic? No problem. Tap each candle to blow it out.'; btn.style.display='none'; return; }
+  btn.style.display='none'; sub.textContent='Blow gently at the bottom of your phone…';
+  document.getElementById('meter').classList.add('on');
+  const ac=new (window.AudioContext||window.webkitAudioContext)(), src=ac.createMediaStreamSource(stream), an=ac.createAnalyser();
+  an.fftSize=1024; src.connect(an);
+  const data=new Uint8Array(an.frequencyBinCount); let strong=0, cooldown=0;
+  (function listen(){
+    an.getByteFrequencyData(data);
+    // breath = broadband energy concentrated in the low bins
+    let low=0; for(let i=1;i<40;i++) low+=data[i]; low/=39;
+    document.querySelector('#meter i').style.width=Math.min(100,low/1.6)+'%';
+    if(cooldown>0) cooldown--;
+    if(low>95){ strong++; if(strong>8 && cooldown===0){ blowOne(); strong=0; cooldown=20; } } else strong=Math.max(0,strong-1);
+    if(!done) raf=requestAnimationFrame(listen); else { stream.getTracks().forEach(t=>t.stop()); ac.close(); }
+  })();
+});
+
+function celebrate(){
+  document.body.classList.add('dark'); document.getElementById('glow').style.opacity=.15;
+  document.getElementById('meter').classList.remove('on'); btn.style.display='none';
+  setTimeout(()=>{ document.getElementById('title').textContent='Happy Birthday, Bachuu 💛'; sub.textContent='Your wish is on its way.'; confetti(); },900);
+}
+function confetti(){
+  const cv=document.getElementById('fx'), x=cv.getContext('2d'), D=devicePixelRatio||1;
+  cv.width=innerWidth*D; cv.height=innerHeight*D;
+  const cols=['#ffd27a','#ff8fb3','#ffffff','#c9a7ff','#8fe3ff'];
+  const ps=Array.from({length:180},()=>({x:cv.width/2,y:cv.height*.55,vx:(Math.random()-.5)*16*D,vy:(-Math.random()*16-6)*D,r:(Math.random()*5+3)*D,c:cols[Math.random()*5|0],a:Math.random()*6,s:(Math.random()-.5)*.3}));
+  (function f(){ x.clearRect(0,0,cv.width,cv.height); let alive=0;
+    for(const p of ps){ p.vy+=.35*D; p.vx*=.99; p.x+=p.vx; p.y+=p.vy; p.a+=p.s; if(p.y<cv.height+20) alive++;
+      x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillStyle=p.c; x.fillRect(-p.r,-p.r/2,p.r*2,p.r); x.restore(); }
+    if(alive) requestAnimationFrame(f); })();
+}
+</script>
+</body>
+</html>
