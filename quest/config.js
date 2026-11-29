@@ -1,7 +1,7 @@
 /* ===== The Golden Quest: everything you'll want to change lives here ===== */
 window.QUEST = {
   // The 3-digit lock code, in order: [sister's digit, Mumma's digit, Papa's digit]
-  code: ['1', '2', '3'],            // PLACEHOLDER: set to the real lock code
+  code: ['8', '7', '3'],            // the real lock code
 
   // Background song for the Birthday Wrap (YouTube video ID)
   songId: 'CnEqrgMlWLQ',            // main song (chosen by Muffi)
