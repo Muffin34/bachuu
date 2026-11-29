@@ -6,6 +6,14 @@ window.QUEST = {
   // Background song for the Birthday Wrap (YouTube video ID)
   songId: 'CnEqrgMlWLQ',            // main song (chosen by Muffi)
 
+  // Puzzle music during the hunt: alternates between these, kept subtle (-12 dB ≈ 25% volume)
+  puzzleSongs: ['X9y5ka70Qto', 'fvUW0Po9Fcc'],
+  puzzleVolume: 25,
+
+  // Timer per task, in seconds, and the Timelord's secret code for +3:00
+  taskSeconds: 180,
+  timelordCode: '585',
+
   // The video wish shown after she enters all three digits (put the file in img/)
   video: null,                      // PLACEHOLDER: e.g. 'img/wish.mp4'
 
