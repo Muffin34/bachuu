@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07050d">
+<title>The Golden Quest</title>
+<meta name="description" content="Once upon a time, there lived a girl who made the whole world softer.">
+<meta property="og:title" content="Once upon a time… ✨">
+<meta property="og:description" content="A story written for you, Tasneem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Great+Vibes&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<script src="vendor/jsQR.js" defer></script>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
+<div id="veil"></div>
+<div id="moonWrap" aria-hidden="true"><div id="halo"></div><div id="moon"><div id="shade"></div></div></div>
+<main id="app" aria-live="polite"></main>
+<div id="edge"></div>
+<div id="bignum" aria-hidden="true"></div>
+<canvas id="fx"></canvas>
+<div id="bars"></div>
+<div id="hud"></div>
+<button id="sound" aria-label="Mute or unmute sound">🔊</button>
+<div id="timer" role="timer" aria-live="off"><span aria-hidden="true">⏳</span><span id="tleft">3:00</span></div>
+<div id="nar" role="status"><img src="img/p02.jpg" alt=""><div><b>Muffi says</b><span id="narText"></span></div></div>
+<div id="sweep"></div>
+
+<section class="overlay" id="timelord" role="dialog" aria-modal="true" aria-labelledby="tlTitle">
+  <div class="eyebrow">Time's up</div>
+  <div class="hourglass" aria-hidden="true">⏳</div>
+  <h2 class="script" id="tlTitle" style="font-size:clamp(40px,11vw,58px);font-weight:400">Summon the Timelord</h2>
+  <p class="lede">Find Mufaddal, give him a kiss on the cheek, and ask him nicely for more time.</p>
+  <p class="small">Timelord only: enter the secret code.</p>
+  <div class="lock" id="tlSlots"><span></span><span></span><span></span></div>
+  <div class="msg" id="tlMsg"></div>
+  <div class="keypad" id="tlPad"></div>
+</section>
+
+<section class="overlay" id="lens" role="dialog" aria-modal="true" aria-label="The magic lens">
+  <div class="tabs" id="lensTabs"></div>
+  <div id="lensBody" style="display:flex;flex-direction:column;align-items:center;gap:12px"></div>
+  <button class="link" id="lensClose">Close</button>
+</section>
+
+<script>
+(() => {
+const Q = window.QUEST;
+const $ = (s, el = document) => el.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 250) : ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+
+/* where faces sit in each photo, so crops never cut heads */
+const FOCUS = {p01:[45,28],p02:[55,22],p03:[55,25],p04:[50,40],p05:[50,30],p06:[40,30],p07:[68,40],p08:[50,35],p09:[50,48],p10:[50,40],p11:[55,35],p12:[45,25],p13:[50,22],p14:[45,20],p15:[25,40]};
+const pos = k => FOCUS[k] ? `object-position:${FOCUS[k][0]}% ${FOCUS[k][1]}%` : '';
+
+/* ============ saved progress ============ */
+const KEY = 'goldenQuest.v1';
+let S = {};
+try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e) { S = {}; }
+S.timers = S.timers || {}; S.tiles = S.tiles || {}; S.digits = S.digits || [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+
+/* ============ sound effects (from Muffi's library) ============ */
+const SFX = {}; let muted = false, audioReady = false;
+['tap','swap','solve','scan','right','rightding','wrong','page','chest','confetti','unlock','burst','twinkle','tick','heartslow','heartfast','riser','beeps','timesup','granted','kiss']
+  .forEach(n => { const a = new Audio(`sfx/${n}.mp3`); a.preload = 'auto'; SFX[n] = a; });
+const LOOPS = { tick: .22, heartslow: .45, heartfast: .55 };
+Object.keys(LOOPS).forEach(n => SFX[n].loop = true);
+function sfx(n, vol = .55){ if (muted || !audioReady) return; const a = SFX[n].cloneNode(); a.volume = vol; a.play().catch(()=>{}); }
+function loop(n, on){ const a = SFX[n]; if (on && !muted && audioReady){ a.volume = LOOPS[n]; if (a.paused) a.play().catch(()=>{}); } else if (!on){ a.pause(); a.currentTime = 0; } }
+function unlockAudio(){
+  if (audioReady) return; audioReady = true;
+  Object.values(SFX).forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
+}
+
+/* ============ music (YouTube) ============ */
+const music = (() => {
+  let player, ready = false, list = [], idx = 0, vol = 0, target = 0, want = null, ducked = false, fadeT;
+  const holder = document.createElement('div'); holder.id = 'yt'; holder.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:200px'; document.body.appendChild(holder);
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player('yt', { playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0 },
+      events: { onReady: () => { ready = true; if (want) { const w = want; want = null; go(w.list, w.v); } },
+                onStateChange: e => { if (e.data === YT.PlayerState.ENDED){ idx = (idx + 1) % list.length; player.loadVideoById(list[idx]); } } } });
+  };
+  function ramp(to, ms, then){
+    clearInterval(fadeT); const from = vol, t0 = performance.now();
+    fadeT = setInterval(() => { const p = Math.min((performance.now() - t0) / ms, 1); vol = from + (to - from) * p; apply(); if (p >= 1){ clearInterval(fadeT); then && then(); } }, 60);
+  }
+  function apply(){ if (!ready) return; player.setVolume(muted ? 0 : Math.round(vol * (ducked ? .45 : 1))); }
+  function go(l, v){
+    if (!ready){ want = { list: l, v }; return; }
+    if (list.join() === l.join()){ target = v; ramp(v, 1200); return; }
+    ramp(0, vol > 0 ? 1000 : 1, () => { list = l; idx = 0; target = v; player.loadVideoById(l[0]); player.unMute(); ramp(v, 2500); });
+  }
+  return {
+    go, duck(on){ ducked = on; apply(); },
+    stop(){ ramp(0, 1200, () => { if (ready) player.pauseVideo(); list = []; }); },
+    refresh: apply
+  };
+})();
+function musicFor(stage){
+  if (stage === 'hunt') music.go(Q.puzzleSongs, Q.puzzleVolume);
+  else if (stage === 'chest' || stage === 'worthy') music.go([Q.songId], Math.round(Q.songVolume * .45));
+  else music.go([Q.songId], Q.songVolume);
+}
+$('#sound').addEventListener('click', e => {
+  e.stopPropagation(); muted = !muted; $('#sound').textContent = muted ? '🔇' : '🔊'; music.refresh();
+  if (muted) Object.keys(LOOPS).forEach(n => SFX[n].pause()); else timerFx(true);
+});
+
+/* ============ backgrounds ============ */
+let bgFlip = false;
+function setBg(name){
+  const a = $('#bgA'), b = $('#bgB'), next = bgFlip ? a : b, cur = bgFlip ? b : a;
+  const url = name ? `url(img/bg-${name}.jpg)` : 'none';
+  if (cur.style.backgroundImage.includes(`bg-${name}.jpg`)) { cur.classList.add('on'); return; }
+  next.style.backgroundImage = url; next.classList.add('on'); cur.classList.remove('on'); bgFlip = !bgFlip;
+}
+
+/* ============ stars, lanterns, gold dust ============ */
+const sc = $('#stars'), sx = sc.getContext('2d'), fc = $('#fx'), fx = fc.getContext('2d');
+let D = 1, W = 0, H = 0, stars = [], lans = [], dust = [], lanOn = false;
+function resize(){
+  D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  [sc, fc].forEach(c => { c.width = W * D; c.height = H * D; });
+  stars = Array.from({length: Math.round(W * H / 2400)}, () => ({ x: Math.random()*W*D, y: Math.random()*H*D, r: (Math.random()**3*1.5+.3)*D, a: Math.random()*6, s: .01 + Math.random()*.02 }));
+  lans = Array.from({length: 22}, () => lantern(true));
+}
+function lantern(init){ const z = Math.random(); return { x: Math.random()*W*D, y: init ? Math.random()*H*D : H*D + 30, z, s: (.25 + z*.55)*D, w: (6 + z*11)*D, sw: Math.random()*6, a: 0 }; }
+function burst(x = W/2, y = H*.55, n = 90){ for (let i = 0; i < n; i++){ const a = Math.random()*6.283, v = (2 + Math.random()*7)*D; dust.push({ x: x*D, y: y*D, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 2*D, r: (Math.random()*2 + .6)*D, life: 1, f: true }); } }
+function frame(){
+  sx.clearRect(0, 0, sc.width, sc.height);
+  for (const s of stars){ s.a += s.s; sx.globalAlpha = .3 + (Math.sin(s.a)*.5 + .5)*.6; sx.fillStyle = '#e8ecff'; sx.beginPath(); sx.arc(s.x, s.y, s.r, 0, 7); sx.fill(); }
+  fx.clearRect(0, 0, fc.width, fc.height);
+  if (lanOn) for (const l of lans){
+    l.y -= l.s; l.sw += .015; l.a = Math.min(1, l.a + .01);
+    const x = l.x + Math.sin(l.sw)*8*D, h = l.w*1.3;
+    const g = fx.createRadialGradient(x, l.y, 0, x, l.y, l.w*2.2); g.addColorStop(0, `rgba(255,190,90,${.45*l.a*(.4+l.z)})`); g.addColorStop(1, 'rgba(255,150,60,0)');
+    fx.globalAlpha = 1; fx.fillStyle = g; fx.beginPath(); fx.arc(x, l.y, l.w*2.2, 0, 7); fx.fill();
+    fx.globalAlpha = l.a*(.5 + l.z*.45); fx.fillStyle = '#ffc56e'; fx.fillRect(x - l.w/2, l.y - h/2, l.w, h);
+    fx.fillStyle = '#fff1c9'; fx.globalAlpha = l.a*.75; fx.fillRect(x - l.w*.2, l.y + h*.1, l.w*.4, h*.25);
+    if (l.y < -40) Object.assign(l, lantern(false));
+  }
+  if (!reduce && dust.length < 160 && Math.random() < .5) dust.push({ x: Math.random()*W*D, y: H*D + 5, vx: (Math.random() - .5)*.4*D, vy: -(.3 + Math.random()*.8)*D, r: (Math.random()*1.6 + .4)*D, life: 1, f: false });
+  for (const p of dust){
+    p.x += p.vx; p.y += p.vy; if (p.f){ p.vy += .08*D; p.vx *= .985; p.life -= .012; } else p.life -= .0025;
+    fx.globalAlpha = Math.max(0, p.life) * (p.f ? 1 : .7); fx.fillStyle = '#ffe3a3'; fx.shadowColor = '#f3c768'; fx.shadowBlur = 8*D;
+    fx.beginPath(); fx.arc(p.x, p.y, p.r, 0, 7); fx.fill();
+  }
+  fx.shadowBlur = 0; dust = dust.filter(p => p.life > 0 && p.y > -20);
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); resize(); frame();
+
+/* ============ screens + transitions ============ */
+let current = null;
+function show(html, opts = {}){
+  const el = document.createElement('section'); el.className = 'screen' + (opts.top ? ' top' : ''); el.innerHTML = html;
+  $('#app').appendChild(el);
+  if (current){ const old = current; old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 1000); }
+  current = el; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+  if (opts.bind) opts.bind(el);
+  return el;
+}
+function sweepFrom(x = W/2, y = H*.7){ const sw = $('#sweep'); sw.style.setProperty('--x', x + 'px'); sw.style.setProperty('--y', y + 'px'); sw.classList.remove('go'); void sw.offsetWidth; sw.classList.add('go'); burst(x, y, 110); }
+const lockHTML = (digits, cls = '') => `<div class="lock ${cls}">${[0,1,2].map(i => `<span class="${digits[i] ? 'got' : ''}">${digits[i] || ''}</span>`).join('')}</div>`;
+
+/* ============ narrator ============ */
+let narT;
+function say(text, ms = 6000){ if (!text) return; $('#narText').textContent = text; $('#nar').classList.toggle('top', !!(current && current.querySelector('.keypad')) || $('#timelord').classList.contains('on')); $('#nar').classList.add('on'); sfx('twinkle', .25); clearTimeout(narT); narT = setTimeout(() => $('#nar').classList.remove('on'), ms); }
+const NAR = {
+  chest2: "Two tries, zero luck. CA exams were easier, na? 😌",
+  worthy: "Relax, I hid nothing on a high shelf. I'm not cruel. 🤏",
+  p1: "Nine pieces. Fewer than the momos you eat in one sitting. Go. 🥟",
+  f1: "Look at you! Brains AND cute. Now get up, the scrolling can wait.",
+  lens: "Point it at the card, Madam. Not at your face. I know it's tempting.",
+  clue: "Walk, don't run. I've seen you versus stairs. 🙈",
+  l2: "Locked. Like you at 2 AM when I say \"go to sleep\".",
+  d1: "Correct! Somebody call the Bar Council, we have a genius. ⚖️",
+  f2: "Two down! Those chubby cheeks are working overtime. 🥹",
+  l3: "Harder now. Still smaller than your 1200 sq ft palace, relax.",
+  d2: "Unlocked! That laugh of yours just echoed through the whole house.",
+  f3: "One more. Snack break after this, promise. 🍜",
+  l4: "Last lock. Don't get lazy now, I can see you thinking about the bed.",
+  d3: "That's all three. Who knew a CA-LLB could also crack magic? 👑",
+  b4: "Remember me? Sorry I was rude earlier. 😅",
+  open: "Worthy. I always knew it. Everyone did.",
+  win: "You did it, Bachuu. Brilliant, worthy, and the cutest laugh in the house. Go. 💛",
+  tense: "Tick tock, Madam. Those little legs better move. 🏃‍♀️",
+  timesup: "Time's up, Madam! The Timelord accepts payment in cheek kisses only. 😘",
+  granted: "Fine. Three more minutes. Only because that kiss was elite.",
+  wrong: "Nope. That's a section of the Companies Act, not the digit. 😏"
+};
+
+/* ============ keypad ============ */
+function keypad(el, onKey){
+  const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  el.innerHTML = keys.map(k => `<button class="key${k === '' ? ' blank' : ''}" data-k="${k}" aria-label="${k === '⌫' ? 'Delete' : k}" ${k === '' ? 'tabindex="-1"' : ''}>${k}</button>`).join('');
+  el.addEventListener('click', e => { const b = e.target.closest('.key'); if (!b || !b.dataset.k) return; sfx('tap', .35); vibrate(8); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 140); onKey(b.dataset.k); });
+}
+
+/* ============ timer (gets more intense) ============ */
+const T = { key: null, int: null, paused: false, warned: {} };
+const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function startTimer(key){
+  stopTimer(); T.key = key; T.paused = false;
+  if (S.timers[key] == null) S.timers[key] = Q.taskSeconds; save();
+  $('#timer').classList.add('on'); renderTimer();
+  T.int = setInterval(() => {
+    if (T.paused || document.visibilityState !== 'visible') return;
+    S.timers[key] = Math.max(0, S.timers[key] - 1);
+    if (S.timers[key] % 3 === 0) save();
+    renderTimer(true);
+    if (S.timers[key] === 0) timesUp();
+  }, 1000);
+}
+function stopTimer(){ clearInterval(T.int); T.int = null; T.key = null; $('#timer').className = ''; $('#edge').className = ''; Object.keys(LOOPS).forEach(n => loop(n, false)); music.duck(false); }
+function stage(s){ return s > 60 ? 'calm' : s > 30 ? 'uneasy' : s > 10 ? 'tense' : s > 0 ? 'panic' : 'out'; }
+function renderTimer(tick){
+  const s = S.timers[T.key]; if (s == null) return;
+  $('#tleft').textContent = fmt(s);
+  const st = stage(s); $('#timer').className = 'on ' + st; $('#edge').className = (st === 'tense' || st === 'panic') ? st : '';
+  timerFx(false, st);
+  if (tick && st === 'panic'){
+    sfx('beeps', .5); const bn = $('#bignum'); bn.textContent = s; bn.classList.remove('pop'); void bn.offsetWidth; bn.classList.add('pop');
+    $('#app').classList.remove('shudder'); void $('#app').offsetWidth; $('#app').classList.add('shudder'); vibrate(30);
+    if (s === 3) sfx('riser', .5);
+  }
+  if (tick && s === 30 && !T.warned[T.key]){ T.warned[T.key] = true; say(NAR.tense); }
+}
+function timerFx(force, st){
+  if (!T.key) return; st = st || stage(S.timers[T.key]);
+  loop('tick', st === 'uneasy' || st === 'tense' || st === 'panic');
+  loop('heartslow', st === 'tense'); loop('heartfast', st === 'panic');
+  music.duck(st === 'tense' || st === 'panic');
+}
+function timesUp(){
+  T.paused = true; Object.keys(LOOPS).forEach(n => loop(n, false)); sfx('timesup', .7); vibrate([80, 60, 80]);
+  $('#app').classList.add('frozen'); $('#bignum').classList.remove('pop');
+  tlEntry = ''; paintTl(); $('#tlMsg').textContent = ''; $('#timelord').classList.add('on'); say(NAR.timesup);
+}
+let tlEntry = '';
+function paintTl(){ [...$('#tlSlots').children].forEach((s, i) => { s.textContent = tlEntry[i] ? '•' : ''; s.className = tlEntry[i] ? 'got' : ''; }); }
+keypad($('#tlPad'), k => {
+  if (k === '⌫'){ tlEntry = tlEntry.slice(0, -1); paintTl(); return; }
+  if (tlEntry.length >= 3) return; tlEntry += k; paintTl();
+  if (tlEntry.length === 3) setTimeout(() => {
+    if (tlEntry === Q.timelordCode){
+      sfx('granted', .6); setTimeout(() => sfx('kiss', .7), 500); burst(W/2, H/2, 140);
+      S.timers[T.key] = (S.timers[T.key] || 0) + Q.taskSeconds; T.warned[T.key] = false; save();
+      $('#timelord').classList.remove('on'); $('#app').classList.remove('frozen'); T.paused = false; renderTimer(); say(NAR.granted);
+    } else { sfx('wrong', .4); $('#tlSlots').classList.add('shake'); $('#tlMsg').textContent = 'Only the Timelord knows it 😏'; setTimeout(() => { $('#tlSlots').classList.remove('shake'); tlEntry = ''; paintTl(); }, 500); }
+  }, 200);
+});
+
+/* ============ intro (first visit only) ============ */
+const MOON = { x: .526, y: .105, r: .128, iw: 1520, ih: 2688 };
+async function intro(){
+  setBg(null); lanOn = false; $('#stars').style.opacity = 0;
+  const mw = $('#moonWrap'); mw.style.display = 'block';
+  show(`<div></div>`);
+  await wait(500); $('#stars').style.transition = 'opacity 2.2s'; $('#stars').style.opacity = 1;
+  await wait(1300); mw.classList.add('wax');
+  await wait(3500);
+  const s = Math.max(W/MOON.iw, H/MOON.ih), ox = (W - MOON.iw*s)/2, oy = (H - MOON.ih*s)/2;
+  const mx = MOON.x*MOON.iw*s + ox, my = MOON.y*MOON.ih*s + oy, mr = MOON.r*MOON.iw*s, d = mw.offsetWidth;
+  const v = $('#veil'); v.style.setProperty('--mx', mx + 'px'); v.style.setProperty('--my', my + 'px'); v.style.setProperty('--mr', mr*1.04 + 'px'); v.style.opacity = 1;
+  mw.style.transform = `translate(${mx - W/2}px, ${my - H*.46}px) scale(${mr*2/d})`;
+  setBg('lanterns');
+  await wait(2600); v.style.opacity = 0; mw.style.opacity = 0; lanOn = true;
+  await wait(400); mw.style.display = 'none';
+  title();
+}
+function title(){
+  setBg('lanterns'); lanOn = true;
+  show(`<div class="eyebrow once" aria-label="Once upon a time">${[...'Once upon a time…'].map(c => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</div>
+    <p class="lede veil rise d2">there lived a girl who made the whole world softer.</p>
+    <svg id="name" viewBox="0 0 600 200" aria-label="Tasneem"><text x="300" y="150" text-anchor="middle">Tasneem</text></svg>
+    <div class="rise d4" style="animation-delay:3.4s"><button class="btn" id="open">Open your story ✦</button></div>`,
+  { bind: el => {
+      el.querySelectorAll('.once span').forEach((s, i) => setTimeout(() => s.classList.add('in'), 200 + i*55));
+      setTimeout(() => $('#name').classList.add('write'), 1500);
+      $('#open', el).addEventListener('click', e => { firstGesture(); musicFor('story'); sweepFrom(e.clientX, e.clientY); S.introSeen = true; S.stage = 'story'; S.slide = 0; save(); setTimeout(() => story(0), 700); });
+  }});
+}
+
+/* ============ the storybook ============ */
+const SLIDES = [
+  { chap:'Chapter I', img:'p02', head:'The girl who misses first', cap:'"I am missing you already 😬" · 21 Jan' },
+  { chap:'Chapter II', img:'p13', head:'See you really soon', cap:'7 Feb. She said it, and the train did the rest.' },
+  { type:'numbers' },
+  { chap:'Chapter III', type:'polar', imgs:['p14','p12','p10','p03'], head:'The girl who laughs with her whole face' },
+  { chap:'Chapter IV', img:'p04', head:"Everyone's favourite", cap:'So many people love you. A few of them are part of today.' },
+  { chap:'Chapter V', img:'p15', head:'The apple of my eye', cap:'You said it first. Nazar na lage 🧿' },
+  { type:'finale' }
+];
+let slideT, slideStart, slidePaused = 0, holdStart = 0, replay = false;
+function story(i){
+  setBg('lanterns'); lanOn = true; stopTimer(); musicFor('story');
+  const bars = $('#bars'); bars.classList.add('on');
+  bars.innerHTML = SLIDES.map((_, k) => `<i><b style="width:${k < i ? 100 : 0}%"></b></i>`).join('');
+  const sl = SLIDES[i]; let html;
+  if (sl.type === 'numbers') html = `<div class="scroll"><div class="eyebrow">This year, you…</div><ul class="words">
+      ${[['laughed 😂','1,368'],['said goodnight','122'],['put 🧿 on me','30'],['asked "reached home?"','23']].map((r, k) => `<li style="animation-delay:${.6 + k*.5}s"><span>${r[0]}</span><b>${r[1]}</b></li>`).join('')}</ul></div>`;
+  else if (sl.type === 'polar') html = `<div class="eyebrow rise">${sl.chap}</div><h2 class="script rise d1" style="font-size:clamp(36px,10vw,52px)">${sl.head}</h2>
+      <div class="polar">${sl.imgs.map(k => `<img src="img/${k}.jpg" style="${pos(k)}" alt="">`).join('')}</div>`;
+  else if (sl.type === 'finale') html = `<p class="script rise" style="font-size:clamp(34px,9vw,48px)">Today the whole sky<br>is lit for you</p>
+      <div class="eyebrow rise d2" style="font-size:18px">Happy Birthday</div>
+      <svg id="name" viewBox="0 0 600 200" aria-label="Tasneem"><text x="300" y="150" text-anchor="middle">Tasneem</text></svg>`;
+  else html = `<div class="eyebrow rise">${sl.chap}</div>
+      <div class="mirror bloom"><img class="ph" src="img/${sl.img}.jpg" style="${pos(sl.img)}" alt=""><img class="fr" src="img/frame.png" alt=""></div>
+      <h2 class="script rise d2" style="font-size:clamp(38px,10.5vw,56px)">${sl.head}</h2><p class="lede rise d3">${esc(sl.cap)}</p>`;
+  show(html, { bind: el => {
+    if (sl.type === 'finale'){ setTimeout(() => $('#name', el).classList.add('write'), 1600); setTimeout(() => { burst(W/2, H*.5, 160); sfx('burst', .45); }, 2400); lans.forEach(l => l.s *= 1.8); }
+    el.addEventListener('pointerdown', () => { holdStart = performance.now(); });
+    el.addEventListener('pointerup', e => {
+      if (performance.now() - holdStart > 450) return;               // it was a hold (pause), not a tap
+      const back = e.clientX < W*.3; sfx('page', .3);
+      if (back) go(i - 1); else go(i + 1, e.clientX, e.clientY);
+    });
+  }});
+  const dur = sl.type === 'finale' ? 9000 : sl.type === 'numbers' ? 8000 : 7000;
+  runBar(i, dur);
+}
+function runBar(i, dur){
+  clearInterval(slideT); slideStart = performance.now(); let paused = 0, holdAt = 0;
+  const b = $('#bars').children[i].firstChild;
+  slideT = setInterval(() => {
+    const holding = current && current.matches(':active') && performance.now() - holdStart > 450;
+    if (holding){ if (!holdAt) holdAt = performance.now(); return; }
+    if (holdAt){ paused += performance.now() - holdAt; holdAt = 0; }
+    const p = Math.min((performance.now() - slideStart - paused) / dur, 1); b.style.width = p*100 + '%';
+    if (p >= 1) go(i + 1);
+  }, 50);
+}
+function go(i, x, y){
+  clearInterval(slideT); if (i < 0) i = 0;
+  if (i >= SLIDES.length){ $('#bars').classList.remove('on'); lans.forEach(l => l.s = (.25 + l.z*.55)*D);
+    if (replay){ replay = false; return resume(); }
+    S.stage = 'chest'; save(); return chest(); }
+  if (x != null) sweepFrom(x, y);
+  S.slide = i; save(); story(i);
+}
+
+/* ============ the locked chest (both plans) ============ */
+function chest(){
+  setBg('chest'); lanOn = false; musicFor('chest'); stopTimer(); S.tries = S.tries || 0; save();
+  let entry = '';
+  show(`<div class="eyebrow">${S.tries ? 'Locked' : 'One more thing…'}</div>
+    <p class="lede veil">${S.tries ? 'Not quite… one more try?' : 'Your birthday gift is inside.<br>Enter the code to open it.'}</p>
+    <div class="lock" id="cs"><span></span><span></span><span></span></div>
+    <div class="msg" id="cm"></div><div class="keypad" id="cp"></div>`, { top: true, bind: el => {
+      el.classList.add('compact');
+      const paint = () => [...$('#cs', el).children].forEach((s, i) => { s.textContent = entry[i] || ''; s.className = entry[i] ? 'got' : ''; });
+      keypad($('#cp', el), k => {
+        if (k === '⌫'){ entry = entry.slice(0, -1); return paint(); }
+        if (entry.length >= 3) return; entry += k; paint();
+        if (entry.length === 3) setTimeout(async () => {
+          // the first two tries always fail, even a lucky guess
+          S.tries++; save(); sfx('wrong', .45); vibrate([40, 40, 40]);
+          $('#cs', el).classList.add('shake'); $('#cm', el).textContent = 'Not quite… 💛';
+          setTimeout(() => { $('#cs', el).classList.remove('shake'); entry = ''; paint(); }, 500);
+          if (S.tries >= 2){ say(NAR.chest2); await wait(2200); S.stage = 'worthy'; save(); worthy(); }
+          else { $('.eyebrow', el).textContent = 'Locked'; $('.lede', el).textContent = 'Not quite… one more try?'; }
+        }, 250);
+      });
+  }});
+}
+function worthy(){
+  setBg('chest'); musicFor('worthy'); stopTimer();
+  show(`<div class="eyebrow rise">The chest has spoken</div>
+    <h2 class="script rise d1" style="font-size:clamp(42px,12vw,62px)">It opens only<br>for the worthy</h2>
+    <p class="lede veil rise d2">Three people who love you hold its key.<br>Find them, and prove it.</p>
+    <div class="rise d3"><button class="btn" id="begin">Begin the quest ✦</button></div>`, { bind: el => {
+      setTimeout(() => say(NAR.worthy), 2500);
+      $('#begin', el).addEventListener('click', e => { musicFor('hunt'); sweepFrom(e.clientX, e.clientY); sfx('burst', .4); S.stage = 'hunt'; S.r = 1; S.phase = 'puzzle'; save(); setTimeout(hunt, 700); });
+  }});
+}
+
+/* ============ the hunt ============ */
+const CLUES = {
+  1: { lines: 'the one who knows your secrets, steals your clothes, and has been on your side since the day you were born.', task: 'Win her challenge. She holds the first digit.', hint: 'She calls you "didi" or you call her that. Check where the phone charger is.', who: 'she' },
+  2: { lines: 'the one who has known you the longest and loved you first. Every recipe, every hug, every prayer.', task: 'Share your favourite memory with her. She holds the second digit.', hint: 'Follow the smell of something cooking.', who: 'she' },
+  3: { lines: 'the one who guards this house, pretends to be strict, and secretly melts for you.', task: 'Answer his questions. He holds the last digit.', hint: 'Look for his favourite chair, or the TV remote.', who: 'he' }
+};
+const SPOTS = { 1: () => Q.spotA, 2: () => Q.spotB, 3: () => Q.spotC, 4: () => Q.gift };
+const GRID = { 1: 3, 2: 3, 3: 4, 4: 4 };
+const letter = r => 'ABC'[r - 1];
+function clueHTML(n){ const c = CLUES[n]; return `<div class="scroll"><div class="eyebrow">Clue ${n} of 3</div><div class="script" style="font-size:clamp(34px,9vw,44px)">Find…</div>
+  <p class="riddle">${c.lines}</p><p class="task">${c.task}</p></div>`; }
+
+function hunt(){
+  $('#bars').classList.remove('on'); lanOn = false; musicFor('hunt');
+  $('#hud').classList.add('on'); $('#hud').innerHTML = lockHTML(S.digits, 'mini');
+  const r = S.r, ph = S.phase;
+  if (ph === 'puzzle') return phasePuzzle(r);
+  if (ph === 'found') return phaseFound(r);
+  if (ph === 'locked') return phaseLocked(r);
+  if (ph === 'chestcode') return phaseChestCode();
+}
+function shuffled(n){ const a = [...Array(n*n).keys()]; do { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } } while (a.every((v, i) => v === i)); return a; }
+function board(el, r, locked){
+  const n = GRID[r], key = 'r' + r, img = SPOTS[r]();
+  if (!S.tiles[key]) { S.tiles[key] = shuffled(n); save(); }
+  const ord = S.tiles[key];
+  el.classList.toggle('locked', !!locked);
+  el.innerHTML = ord.map((c, slot) => `<button class="tile" data-c="${c}" aria-label="Piece ${slot + 1}"></button>`).join('') + `<div class="peek" style="background-image:url(${img})"></div>` + (locked ? '<div class="padlock">🔒</div>' : '');
+  const place = () => [...el.querySelectorAll('.tile')].forEach(t => {
+    const c = +t.dataset.c, slot = S.tiles[key].indexOf(c);
+    Object.assign(t.style, { width: `calc(${100/n}% - 3px)`, height: `calc(${100/n}% - 3px)`, left: `calc(${(slot % n)*100/n}% + 1.5px)`, top: `calc(${Math.floor(slot/n)*100/n}% + 1.5px)`,
+      backgroundImage: `url(${img})`, backgroundSize: `${n*100}% ${n*100}%`, backgroundPosition: `${(c % n)*100/(n - 1)}% ${Math.floor(c/n)*100/(n - 1)}%` });
+  });
+  place();
+  let sel = null, onSolved = null, active = !locked;
+  el.addEventListener('click', e => {
+    const t = e.target.closest('.tile'); if (!t || !active) return;
+    if (!sel){ sel = t; t.classList.add('sel'); sfx('tap', .35); vibrate(8); return; }
+    if (sel === t){ t.classList.remove('sel'); sel = null; return; }
+    const a = S.tiles[key], i = a.indexOf(+sel.dataset.c), j = a.indexOf(+t.dataset.c); [a[i], a[j]] = [a[j], a[i]]; save();
+    sel.classList.remove('sel'); sel = null; sfx('swap', .35); place();
+    if (a.every((v, k) => v === k)){ active = false; setTimeout(() => { el.classList.add('solved'); sfx('solve', .6); burst(W/2, H/2, 140); vibrate([30, 40, 60]); onSolved && onSolved(); }, 500); }
+  });
+  return { unlock(){ el.classList.remove('locked'); const pl = el.querySelector('.padlock'); if (pl){ pl.style.transition = 'opacity .6s, transform .6s'; pl.style.opacity = 0; pl.style.transform = 'scale(1.6)'; setTimeout(() => pl.remove(), 700); } active = true; },
+           solved(fn){ onSolved = fn; }, peek(){ const p = el.querySelector('.peek'); p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 2200); } };
+}
+function phasePuzzle(r){
+  setBg(r === 4 ? 'chest' : 'stairs');
+  const head = r === 1 ? 'The magic mirror' : r === 4 ? 'The last mirror' : 'The mirror wakes up';
+  const lede = r === 1 ? 'It shows where magic hides, but it broke into pieces. Mend it.' : r === 4 ? 'Mend it, and it will show you where your treasure waits.' : 'Mend it to see where your next clue card hides.';
+  show(`<div class="eyebrow">${head}</div><p class="lede veil">${lede}</p><div class="board" id="bd"></div>
+    <p class="small">Tap two pieces to swap them</p><button class="chip" id="peekBtn" hidden>👁 Peek at the picture</button>`, { bind: el => {
+      const b = board($('#bd', el), r, false);
+      b.solved(() => solvedPuzzle(r));
+      const key = r + 'p'; startTimer(key);
+      const showPeek = () => { $('#peekBtn', el).hidden = false; };
+      const left = S.timers[key]; if (Q.taskSeconds - left >= 45) showPeek(); else setTimeout(showPeek, (45 - (Q.taskSeconds - left)) * 1000);
+      $('#peekBtn', el).addEventListener('click', () => b.peek());
+      if (r === 1) setTimeout(() => say(NAR.p1), 1200);
+  }});
+}
+async function solvedPuzzle(r){
+  stopTimer(); await wait(1600);
+  if (r === 4){ S.stage = 'done'; save(); return done(); }
+  S.phase = 'found'; save(); phaseFound(r);
+}
+function phaseFound(r){
+  setBg('stairs'); let view = 'spot';
+  const render = el => {
+    $('#tabs', el).innerHTML = `<button class="tab ${view === 'spot' ? 'on' : ''}" data-v="spot">📍 Spot ${letter(r)}</button><button class="tab ${view === 'clue' ? 'on' : ''}" data-v="clue">📜 Clue ${r}</button>`;
+    $('#pane', el).innerHTML = view === 'spot'
+      ? `<img class="photo" src="${SPOTS[r]()}" alt="Where clue card ${r} is hidden"><p class="lede">Go here and find the clue card.</p>`
+      : clueHTML(r) + hintHTML(r, r + 'f');
+    $('#pane', el).className = 'pane'; void $('#pane', el).offsetWidth;
+    bindHint(el);
+  };
+  show(`<div class="eyebrow">You mended it</div><div class="tabs" id="tabs"></div><div id="pane"></div>
+    <button class="btn" id="lensBtn">Open the magic lens 📷</button>`, { top: true, bind: el => {
+      render(el);
+      $('#tabs', el).addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; view = t.dataset.v; sfx('page', .3); render(el); if (view === 'clue') say(NAR.clue); });
+      $('#lensBtn', el).addEventListener('click', () => openLens(r));
+      startTimer(r + 'f');
+      setTimeout(() => say(NAR['f' + r]), 1400);
+  }});
+}
+function hintHTML(n, key){ return `<button class="link" data-hint="${n}" data-key="${key}" hidden>Need a hint?</button><p class="small" data-hinttext hidden>${esc(CLUES[n].hint)}</p>`; }
+function bindHint(el){
+  const h = el.querySelector('[data-hint]'); if (!h) return;
+  const key = h.dataset.key, used = Q.taskSeconds - (S.timers[key] ?? Q.taskSeconds), showIt = () => { h.hidden = false; };
+  if (used >= 120) showIt(); else setTimeout(showIt, (120 - used) * 1000);
+  h.addEventListener('click', () => { el.querySelector('[data-hinttext]').hidden = false; h.hidden = true; });
+}
+function phaseLocked(r){
+  setBg(r === 4 ? 'chest' : 'stairs'); const need = r - 1; let entry = '', wrong = 0, view = 'puzzle';
+  show(`<div class="eyebrow">A new mirror appears</div>
+    <div class="tabs" id="tabs"><button class="tab on" data-v="puzzle">🔒 Mirror</button><button class="tab" data-v="clue">📜 Clue ${need}</button></div>
+    <div id="pane" class="pane"></div>`, { top: true, bind: el => {
+      el.classList.add('compact'); let b;
+      const render = () => {
+        if (view === 'clue'){ $('#pane', el).innerHTML = clueHTML(need) + hintHTML(need, r + 'l'); bindHint(el); return; }
+        $('#pane', el).innerHTML = `<div class="board" id="bd"></div><p class="small">Enter the digit ${CLUES[need].who} gave you</p>
+          <div class="lock" id="ds" style="gap:0"><span class="next"></span></div><div class="msg" id="dm"></div><div class="keypad" id="dp"></div>`;
+        b = board($('#bd', el), r, true);
+        keypad($('#dp', el), k => {
+          if (k === '⌫'){ entry = ''; $('#ds span', el).textContent = ''; return; }
+          entry = k; $('#ds span', el).textContent = k;
+          setTimeout(async () => {
+            if (entry === Q.code[need - 1]){
+              S.digits[need - 1] = entry; save(); sfx('right', .6); setTimeout(() => sfx('rightding', .45), 350); vibrate([20, 30, 60]);
+              $('#ds span', el).className = 'got flare'; $('#hud').innerHTML = lockHTML(S.digits, 'mini'); burst(W/2, H*.45, 100);
+              b.unlock(); say(NAR['d' + need]);
+              await wait(1800); S.phase = 'puzzle'; save(); phasePuzzle(r);
+            } else {
+              wrong++; sfx('wrong', .45); vibrate([40, 40, 40]); $('#ds', el).classList.add('shake');
+              $('#dm', el).textContent = wrong >= 3 ? `Ask ${CLUES[need].who === 'he' ? 'him' : 'her'} once more 💛` : 'Not quite, try again 💛';
+              if (wrong === 2) say(NAR.wrong);
+              setTimeout(() => { $('#ds', el).classList.remove('shake'); entry = ''; $('#ds span', el).textContent = ''; }, 500);
+            }
+          }, 250);
+        });
+      };
+      render();
+      $('#tabs', el).addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; view = t.dataset.v; sfx('page', .3);
+        $('#tabs', el).querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); render(); });
+      startTimer(r + 'l');
+      setTimeout(() => say(NAR['l' + r]), 1400);
+  }});
+}
+function phaseChestCode(){
+  setBg('chest'); let entry = '', view = 'chest';
+  show(`<div class="eyebrow">Remember me?</div><div class="tabs" id="tabs"><button class="tab on" data-v="chest">🔒 Chest</button><button class="tab" data-v="clue">📜 Clue 3</button></div>
+    <div id="pane" class="pane"></div>`, { top: true, bind: el => {
+      el.classList.add('compact');
+      const render = () => {
+        if (view === 'clue'){ $('#pane', el).innerHTML = clueHTML(3) + hintHTML(3, '4c'); bindHint(el); return; }
+        $('#pane', el).innerHTML = `<p class="lede veil">You've found two keys. The last keeper waits.<br>Then enter all three digits.</p>
+          <div class="lock" id="cs"><span></span><span></span><span></span></div><div class="msg" id="cm"></div><div class="keypad" id="cp"></div>`;
+        const paint = () => [...$('#cs', el).children].forEach((s, i) => { s.textContent = entry[i] || ''; s.className = entry[i] ? 'got' : ''; });
+        keypad($('#cp', el), k => {
+          if (k === '⌫'){ entry = entry.slice(0, -1); return paint(); }
+          if (entry.length >= 3) return; entry += k; paint();
+          if (entry.length === 3) setTimeout(async () => {
+            if (entry === Q.code.join('')){
+              S.digits = [...Q.code]; save(); stopTimer(); sfx('unlock', .6); setTimeout(() => sfx('chest', .55), 400); setTimeout(() => sfx('confetti', .5), 900);
+              burst(W/2, H*.5, 200); vibrate([30, 40, 90]); $('#hud').innerHTML = lockHTML(S.digits, 'mini'); say(NAR.open);
+              show(`<h2 class="script" style="font-size:clamp(56px,16vw,90px)">Worthy.</h2><p class="lede">The last mirror was inside all along.</p>`);
+              await wait(2600); S.r = 4; S.phase = 'puzzle'; save(); phasePuzzle(4);
+            } else { sfx('wrong', .45); $('#cs', el).classList.add('shake'); $('#cm', el).textContent = 'Not quite, try again 💛';
+              setTimeout(() => { $('#cs', el).classList.remove('shake'); entry = ''; paint(); }, 500); }
+          }, 250);
+        });
+      };
+      render();
+      $('#tabs', el).addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; view = t.dataset.v; sfx('page', .3);
+        $('#tabs', el).querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); render(); });
+      startTimer('4c'); setTimeout(() => say(NAR.b4), 1400);
+  }});
+}
+
+/* ============ clue cards (scan or type) ============ */
+function handleCard(word){
+  word = String(word || '').trim().toUpperCase();
+  const m = word.match(/card=([A-Z]+)/i); if (m) word = m[1].toUpperCase();
+  const i = Q.cards.indexOf(word);
+  if (i < 0) return { ok: false, msg: "That isn't one of the clue cards." };
+  const nextR = i + 2;
+  if (S.stage === 'hunt' && S.r >= nextR) return { ok: false, msg: 'You already used this card ✓' };
+  if (S.stage === 'hunt' && S.r === i + 1 && S.phase !== 'found') return { ok: false, msg: 'Solve the mirror first, then find this card.' };
+  // advance (also recovers progress if the phone forgot it)
+  S.introSeen = true; S.stage = 'hunt'; S.r = nextR; S.phase = (nextR === 4 && Q.plan === 'B') ? 'chestcode' : 'locked'; save();
+  return { ok: true };
+}
+let stream = null, scanLoop = null, lensR = 1, lensView = 'lens';
+function openLens(r){
+  lensR = r; lensView = 'lens'; $('#lens').classList.add('on'); renderLens(); say(NAR.lens, 4500);
+}
+function closeLens(){ stopCam(); $('#lens').classList.remove('on'); }
+$('#lensClose').addEventListener('click', closeLens);
+function renderLens(){
+  const r = lensR;
+  $('#lensTabs').innerHTML = [['lens','📷 Lens'],['spot','📍 Spot'],['clue','📜 Clue'],['code','⌨︎ Code']].map(([v, l]) => `<button class="tab ${lensView === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('');
+  const body = $('#lensBody');
+  if (lensView !== 'lens') stopCam();
+  if (lensView === 'spot') body.innerHTML = `<img class="photo" src="${SPOTS[r]()}" alt=""><p class="small">Clue card ${r} is hidden here.</p>`;
+  else if (lensView === 'clue') body.innerHTML = clueHTML(r);
+  else if (lensView === 'code') {
+    body.innerHTML = `<p class="lede">No camera? No problem.<br>Type the word printed under the clue card.</p>
+      <form class="codebox" id="codeForm"><input id="codeIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Card word"></form>
+      <button class="btn" id="codeGo">Unlock</button><div class="msg" id="codeMsg"></div>`;
+    const go = e => { e && e.preventDefault(); cardResult(handleCard($('#codeIn').value), $('#codeMsg')); };
+    $('#codeForm').addEventListener('submit', go); $('#codeGo').addEventListener('click', go);
+  } else {
+    if (!S.camOK){
+      body.innerHTML = `<div style="font-size:44px">📷</div><p class="lede">This lens reads the clue cards hidden around the house.</p>
+        <p class="small">Your camera is only used to read the card. Nothing is recorded.</p><button class="btn" id="allow">Allow the magic lens</button><div class="msg" id="camMsg"></div>`;
+      $('#allow').addEventListener('click', () => startCam(true));
+    } else { body.innerHTML = lensMarkup(); startCam(false); }
+  }
+  $('#lensBody').className = 'pane'; void $('#lensBody').offsetWidth;
+}
+$('#lensTabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; lensView = t.dataset.v; sfx('page', .3); renderLens(); });
+const lensMarkup = () => `<div class="lensbox"><video id="cam" playsinline muted></video><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span><i class="scan"></i></div>
+  <p class="lede">Point the lens at the clue card.</p><div class="msg" id="camMsg"></div>`;
+async function startCam(first){
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    S.camOK = true; save();
+    if (first) $('#lensBody').innerHTML = lensMarkup();
+    const v = $('#cam'); v.srcObject = stream; await v.play();
+    const det = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    clearInterval(scanLoop);
+    scanLoop = setInterval(async () => {
+      if (!v.videoWidth) return; let text = null;
+      try {
+        if (det){ const r = await det.detect(v); if (r[0]) text = r[0].rawValue; }
+        else if (window.jsQR){ const w = 480, h = Math.round(v.videoHeight * w / v.videoWidth); cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h); const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h); if (r) text = r.data; }
+      } catch(e){}
+      if (text){ const res = handleCard(text); cardResult(res, $('#camMsg')); }
+    }, 260);
+  } catch(e){
+    const msg = $('#camMsg'); if (msg) msg.textContent = 'The camera is blocked. Use the ⌨︎ Code tab instead 💛';
+    S.camOK = false; save();
+  }
+}
+function stopCam(){ clearInterval(scanLoop); scanLoop = null; if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }
+function cardResult(res, msgEl){
+  if (!res.ok){ if (msgEl) msgEl.textContent = res.msg; sfx('wrong', .3); return; }
+  stopCam(); sfx('scan', .6); vibrate([20, 30, 60]); burst(W/2, H/2, 160); closeLens(); stopTimer();
+  setTimeout(hunt, 500);
+}
+
+/* ============ the end ============ */
+function done(){
+  setBg('chest'); lanOn = true; stopTimer(); $('#hud').classList.remove('on');
+  const vid = Q.video ? `<video class="wish" src="${Q.video}" controls playsinline preload="metadata"></video>` : `<div class="video">▶ Video wish<br>(coming soon)</div>`;
+  const tail = Q.plan === 'A' ? `<p class="small">The box upstairs opens with <b style="color:var(--gold);font-size:18px;letter-spacing:.2em">${Q.code.join(' ')}</b></p>` : `<p class="small">No lock needed. Just go.</p>`;
+  show(`${lockHTML(Q.code)}<h2 class="script" style="font-size:clamp(40px,11vw,56px)">You are worthy</h2>${vid}
+    <img class="photo" src="${Q.gift}" alt="Where your gift is hidden"><p class="lede">Your treasure waits upstairs.</p>${tail}
+    <button class="link" id="relive">Relive the story</button>`, { top: true, bind: el => {
+      el.classList.add('done');
+      burst(W/2, H*.4, 220); sfx('unlock', .6); setTimeout(() => sfx('confetti', .5), 500); setTimeout(() => say(NAR.win, 9000), 1200);
+      const v = $('video', el);
+      if (v){ music.stop(); v.addEventListener('ended', () => musicFor('story')); } else musicFor('story');
+      $('#relive', el).addEventListener('click', () => { replay = true; story(0); });
+  }});
+}
+
+/* ============ welcome back + resume ============ */
+function welcome(){
+  setBg('lanterns'); lanOn = true;
+  const where = S.stage === 'hunt' ? (S.phase === 'found' ? `Find clue card ${S.r} at Spot ${letter(S.r)}` : S.phase === 'locked' ? `Find keeper ${S.r - 1} for the next digit` : S.phase === 'chestcode' ? 'The chest is waiting for the full code' : 'A mirror is waiting to be mended')
+              : S.stage === 'done' ? 'You finished the quest 💛' : S.stage === 'story' ? 'Your story is waiting' : 'The chest is waiting';
+  show(`<div class="eyebrow rise">Welcome back</div>
+    <h2 class="script rise d1" style="font-size:clamp(56px,15vw,84px)">Tasneem</h2>
+    <p class="lede veil rise d2">Your story kept your place.</p>
+    ${S.stage === 'hunt' || S.stage === 'done' ? lockHTML(S.digits) : ''}
+    <p class="small rise d2">${where}</p>
+    <div class="rise d3"><button class="btn" id="cont">Continue ✦</button></div>
+    ${S.stage !== 'story' ? '<button class="link rise d4" id="again">Watch the story again</button>' : ''}`, { bind: el => {
+      $('#cont', el).addEventListener('click', e => { firstGesture(); sweepFrom(e.clientX, e.clientY); setTimeout(resume, 600); });
+      const a = $('#again', el); if (a) a.addEventListener('click', () => { firstGesture(); replay = true; story(0); });
+  }});
+}
+function resume(){
+  const st = S.stage;
+  if (st === 'story') return story(S.slide || 0);
+  if (st === 'chest') return chest();
+  if (st === 'worthy') return worthy();
+  if (st === 'hunt') return hunt();
+  if (st === 'done') return done();
+  title();
+}
+let gestured = false;
+function firstGesture(){ if (gestured) return; gestured = true; unlockAudio(); }
+document.addEventListener('pointerdown', () => { if (!gestured){ firstGesture(); if (S.stage && S.stage !== 'intro') musicFor(S.stage); } }, { capture: true });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+
+/* ============ start ============ */
+const params = new URLSearchParams(location.search);
+const card = params.get('card');
+if (card){ history.replaceState(null, '', location.pathname); const res = handleCard(card); if (res.ok){ hunt(); } else if (S.introSeen) welcome(); else intro(); }
+else if (S.introSeen && S.stage) welcome();
+else intro();
+})();
+</script>
+</body>
+</html>

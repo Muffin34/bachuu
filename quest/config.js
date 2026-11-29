@@ -1,25 +1,31 @@
 /* ===== The Golden Quest: everything you'll want to change lives here ===== */
 window.QUEST = {
-  // The 3-digit lock code, in order: [sister's digit, Mumma's digit, Papa's digit]
-  code: ['8', '7', '3'],            // the real lock code
+  // 'A' = real lock box upstairs (opened with the code)
+  // 'B' = no lock box: the on-screen chest returns at the end and opens with the full code
+  plan: 'A',
 
-  // Background song for the Birthday Wrap (YouTube video ID)
-  songId: 'CnEqrgMlWLQ',            // main song (chosen by Muffi)
+  // The 3-digit code, in order: [sister's digit, Mumma's digit, Papa's digit]
+  code: ['8', '7', '3'],
 
-  // Puzzle music during the hunt: alternates between these, kept subtle (-12 dB ≈ 25% volume)
-  puzzleSongs: ['X9y5ka70Qto', 'fvUW0Po9Fcc'],
-  puzzleVolume: 25,
+  // Music (YouTube video IDs)
+  songId: 'CnEqrgMlWLQ',                        // main song: intro, story, finale
+  puzzleSongs: ['X9y5ka70Qto', 'fvUW0Po9Fcc'],  // hunt music, alternating
+  songVolume: 80,                               // 0-100
+  puzzleVolume: 25,                             // about -12 dB
 
-  // Timer per task, in seconds, and the Timelord's secret code for +3:00
+  // Timer per task (seconds) and the Timelord's secret code for +3:00
   taskSeconds: 180,
   timelordCode: '585',
 
-  // The video wish shown after she enters all three digits (put the file in img/)
-  video: null,                      // PLACEHOLDER: e.g. 'img/wish.mp4'
+  // Clue cards: the word printed under each QR (also typed if the camera is blocked)
+  cards: ['MOON', 'STAR', 'ROSE'],
 
-  // Photos of the hiding spots (put the files in img/)
-  spotA: 'img/spotA.jpg',           // where QR card 1 is hidden (shown by the picture puzzle)
-  spotB: 'img/spotB.jpg',           // where QR card 2 is hidden
-  spotC: 'img/spotC.jpg',           // where QR card 3 is hidden
-  gift:  'img/hiding.jpg'           // exact hiding spot of the gift, upstairs
+  // Photos of the hiding spots (put the real photos in img/ with these names)
+  spotA: 'img/spotA.jpg',   // where clue card 1 (MOON) is hidden
+  spotB: 'img/spotB.jpg',   // where clue card 2 (STAR) is hidden
+  spotC: 'img/spotC.jpg',   // where clue card 3 (ROSE) is hidden
+  gift:  'img/hiding.jpg',  // exact hiding spot of the gift, upstairs
+
+  // The video wish shown at the end (put the file in img/), or null for a placeholder
+  video: null               // e.g. 'img/wish.mp4'
 };
