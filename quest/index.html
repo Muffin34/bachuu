@@ -62,7 +62,7 @@ const FOCUS = {p01:[45,28],p02:[55,22],p03:[55,25],p04:[50,40],p05:[50,30],p06:[
 const pos = k => FOCUS[k] ? `object-position:${FOCUS[k][0]}% ${FOCUS[k][1]}%` : '';
 
 /* ============ saved progress ============ */
-const KEY = 'goldenQuest.v1';
+const KEY = 'goldenQuest.v2';
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e) { S = {}; }
 S.timers = S.timers || {}; S.tiles = S.tiles || {}; S.digits = S.digits || [];
