@@ -35,7 +35,7 @@
   <div class="eyebrow">Time's up</div>
   <div class="hourglass" aria-hidden="true">⏳</div>
   <h2 class="script" id="tlTitle" style="font-size:clamp(40px,11vw,58px);font-weight:400">Summon the Timelord</h2>
-  <p class="lede">Find Mufaddal, give him a kiss on the cheek, and ask him nicely for more time.</p>
+  <p class="lede">Find Mufaddal and flatter him, or convince him you deserve more time.</p>
   <p class="small">Timelord only: enter the secret code.</p>
   <div class="lock" id="tlSlots"><span></span><span></span><span></span></div>
   <div class="msg" id="tlMsg"></div>
@@ -236,8 +236,8 @@ const NAR = {
   open: "Worthy. I always knew it. Everyone did.",
   win: "You did it, Bachuu. Brilliant, worthy, and the cutest laugh in the house. Go. 💛",
   tense: "Tick tock, Madam. Those little legs better move. 🏃‍♀️",
-  timesup: "Time's up, Madam! The Timelord accepts payment in cheek kisses only. 😘",
-  granted: "Fine. Three more minutes. Only because that kiss was elite.",
+  timesup: "Time's up, Madam! The Timelord only grants time to those who flatter him well. 😌",
+  granted: "Fine. Three more minutes. Only because that flattery was elite. 😌",
   wrong: "Nope. That's a section of the Companies Act, not the digit. 😏"
 };
 
@@ -295,7 +295,7 @@ keypad($('#tlPad'), k => {
   if (tlEntry.length >= 3) return; tlEntry += k; paintTl();
   if (tlEntry.length === 3) setTimeout(() => {
     if (tlEntry === Q.timelordCode){
-      sfx('granted', .6); setTimeout(() => sfx('kiss', .7), 500); burst(W/2, H/2, 140);
+      sfx('granted', .6); burst(W/2, H/2, 140);
       S.timers[T.key] = (S.timers[T.key] || 0) + Q.taskSeconds; T.warned[T.key] = false; save();
       $('#timelord').classList.remove('on'); $('#app').classList.remove('frozen'); T.paused = false; renderTimer(); say(NAR.granted);
     } else { sfx('wrong', .4); $('#tlSlots').classList.add('shake'); $('#tlMsg').textContent = 'Only the Timelord knows it 😏'; setTimeout(() => { $('#tlSlots').classList.remove('shake'); tlEntry = ''; paintTl(); }, 500); }
