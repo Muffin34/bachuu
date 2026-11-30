@@ -413,7 +413,14 @@ function board(el, r, locked){
   if (!S.tiles[key]) { S.tiles[key] = shuffled(n); save(); }
   const ord = S.tiles[key];
   el.classList.toggle('locked', !!locked);
-  el.innerHTML = ord.map((c, slot) => `<button class="tile" data-c="${c}" aria-label="Piece ${slot + 1}"></button>`).join('') + `<div class="peek" style="background-image:url(${img})"></div>` + (locked ? '<div class="padlock">🔒</div>' : '');
+  el.innerHTML = ord.map((c, slot) => `<button class="tile" data-c="${c}" aria-label="Piece ${slot + 1}"></button>`).join('')
+    + `<div class="ghost" style="background-image:url(${img});opacity:${Q.puzzleHint ?? .03}" aria-hidden="true"></div>`
+    + `<div class="peek" style="background-image:url(${img})"></div>` + (locked ? '<div class="padlock">🔒</div>' : '');
+  // match the board to the photo's shape so pieces are never squashed
+  const probe = new Image(); probe.onload = () => {
+    const ar = Math.min(Math.max(probe.naturalWidth / probe.naturalHeight, .56), 1.8);
+    el.style.aspectRatio = ar; el.style.width = `min(${el.closest('.compact') ? 54 : 84}vw, ${ar >= 1 ? 380 : 340}px, ${(el.closest('.compact') ? 28 : 44) * ar}vh)`;
+  }; probe.src = img;
   const place = () => [...el.querySelectorAll('.tile')].forEach(t => {
     const c = +t.dataset.c, slot = S.tiles[key].indexOf(c);
     Object.assign(t.style, { width: `calc(${100/n}% - 3px)`, height: `calc(${100/n}% - 3px)`, left: `calc(${(slot % n)*100/n}% + 1.5px)`, top: `calc(${Math.floor(slot/n)*100/n}% + 1.5px)`,

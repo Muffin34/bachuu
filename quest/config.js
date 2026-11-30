@@ -17,11 +17,14 @@ window.QUEST = {
   taskSeconds: 180,
   timelordCode: '585',
 
+  // Puzzle hint: a faint ghost of the finished picture over the pieces (0 = off, 0.03 = 3%)
+  puzzleHint: 0.03,
+
   // Clue cards: the word printed under each QR (also typed if the camera is blocked)
   cards: ['MOON', 'STAR', 'ROSE'],
 
   // Photos of the hiding spots (put the real photos in img/ with these names)
-  spotA: 'img/spotA.jpg',   // where clue card 1 (MOON) is hidden
+  spotA: 'img/test-photo.jpg',   // TEST PHOTO for now. Real one: 'img/spotA.jpg' (where clue card 1, MOON, is hidden)
   spotB: 'img/spotB.jpg',   // where clue card 2 (STAR) is hidden
   spotC: 'img/spotC.jpg',   // where clue card 3 (ROSE) is hidden
   gift:  'img/hiding.jpg',  // exact hiding spot of the gift, upstairs
