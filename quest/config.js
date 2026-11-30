@@ -1,7 +1,8 @@
 /* ===== The Golden Quest: everything you'll want to change lives here ===== */
 window.QUEST = {
-  // 'A' = real lock box upstairs (opened with the code)
-  // 'B' = no lock box: the on-screen chest returns at the end and opens with the full code
+  // The ending is always: chest returns → she enters all 3 digits → it bursts open → photo of the gift's hiding spot.
+  // 'A' = the gift upstairs is also in a real lock box (the last screen reminds her of the code)
+  // 'B' = no real lock box upstairs (the last screen says "No lock needed")
   plan: 'A',
 
   // The 3-digit code, in order: [sister's digit, Mumma's digit, Papa's digit]

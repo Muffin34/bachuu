@@ -622,7 +622,7 @@ function phaseChestCode(){
       el.classList.add('compact');
       const render = () => {
         if (view === 'clue'){ $('#pane', el).innerHTML = clueHTML(3) + hintHTML(3, '4c'); bindHint(el); return; }
-        $('#pane', el).innerHTML = `<p class="lede veil">You've found two keys. The last keeper waits.<br>Then enter all three digits.</p>
+        $('#pane', el).innerHTML = `<p class="lede veil">You've found two keys. The last keeper waits.<br>Then come back and enter all three digits.</p>
           <div class="lock" id="cs"><span></span><span></span><span></span></div><div class="msg" id="cm"></div><div class="keypad" id="cp"></div>`;
         const paint = () => [...$('#cs', el).children].forEach((s, i) => { s.textContent = entry[i] || ''; s.className = entry[i] ? 'got' : ''; });
         keypad($('#cp', el), k => {
@@ -630,10 +630,8 @@ function phaseChestCode(){
           if (entry.length >= 3) return; entry += k; paint();
           if (entry.length === 3) setTimeout(async () => {
             if (entry === Q.code.join('')){
-              S.digits = [...Q.code]; save(); stopTimer(); sfx('unlock', .6); setTimeout(() => sfx('chest', .55), 400); setTimeout(() => sfx('confetti', .5), 900);
-              burst(W/2, H*.5, 200); vibrate([30, 40, 90]); $('#hud').innerHTML = lockHTML(S.digits, 'mini'); say(NAR.open);
-              show(`<h2 class="script" style="font-size:clamp(56px,16vw,90px)">Worthy.</h2><p class="lede">The last mirror was inside all along.</p>`);
-              await wait(2600); S.r = 4; S.phase = 'puzzle'; save(); phasePuzzle(4);
+              S.digits = [...Q.code]; S.stage = 'done'; save(); stopTimer(); $('#hud').innerHTML = lockHTML(S.digits, 'mini');
+              openChest();
             } else { sfx('wrong', .45); $('#cs', el).classList.add('shake'); $('#cm', el).textContent = 'Not quite, try again 💛';
               setTimeout(() => { $('#cs', el).classList.remove('shake'); entry = ''; paint(); }, 500); }
           }, 250);
@@ -656,7 +654,7 @@ function handleCard(word){
   if (S.stage === 'hunt' && S.r >= nextR) return { ok: false, msg: 'You already used this card ✓' };
   if (S.stage === 'hunt' && S.r === i + 1 && S.phase !== 'found') return { ok: false, msg: 'Solve the mirror first, then find this card.' };
   // advance (also recovers progress if the phone forgot it)
-  S.introSeen = true; S.stage = 'hunt'; S.r = nextR; S.phase = (nextR === 4 && Q.plan === 'B') ? 'chestcode' : 'locked'; save();
+  S.introSeen = true; S.stage = 'hunt'; S.r = nextR; S.phase = nextR === 4 ? 'chestcode' : 'locked'; save();
   return { ok: true };
 }
 let stream = null, scanLoop = null, lensR = 1, lensView = 'lens';
@@ -720,17 +718,33 @@ function cardResult(res, msgEl){
 }
 
 /* ============ the end ============ */
+/* the chest from the beginning bursts open and reveals where the gift is hidden */
+async function openChest(){
+  closeLens(); setBg('chest'); lanOn = false; musicFor('chest');
+  show(`<div class="eyebrow">The chest remembers you</div><h2 class="script" style="font-size:clamp(48px,13vw,72px)">Worthy.</h2>`);
+  sfx('right', .6); setTimeout(() => sfx('rightding', .45), 350); say(NAR.open, 5000);
+  await wait(1400);
+  // energy builds: the chest trembles, the light swells
+  sfx('riser', .6); $('#app').classList.add('charge'); document.body.classList.add('glowup'); vibrate([20, 60, 20, 60, 20, 60, 40]);
+  for (let i = 0; i < 6; i++){ burst(W/2, H*.62, 18 + i*10); await wait(380); }
+  // BURST
+  $('#app').classList.remove('charge'); document.body.classList.remove('glowup');
+  sweepFrom(W/2, H*.6); burst(W/2, H*.6, 320); sfx('chest', .65); setTimeout(() => sfx('confetti', .55), 250); setTimeout(() => sfx('burst', .5), 500); vibrate([60, 40, 120]);
+  document.body.classList.add('whiteout'); await wait(900); document.body.classList.remove('whiteout');
+  // a breath of suspense before the reveal
+  show(`<p class="lede veil">Your treasure is hidden…</p>`);
+  await wait(2200);
+  done();
+}
 function done(){
   setBg('chest'); lanOn = true; stopTimer(); $('#hud').classList.remove('on');
-  const vid = Q.video ? `<video class="wish" src="${Q.video}" controls playsinline preload="metadata"></video>` : `<div class="video">▶ Video wish<br>(coming soon)</div>`;
   const tail = Q.plan === 'A' ? `<p class="small">The box upstairs opens with <b style="color:var(--gold);font-size:18px;letter-spacing:.2em">${Q.code.join(' ')}</b></p>` : `<p class="small">No lock needed. Just go.</p>`;
-  show(`${lockHTML(Q.code)}<h2 class="script" style="font-size:clamp(40px,11vw,56px)">You are worthy</h2>${vid}
-    <img class="photo" src="${Q.gift}" alt="Where your gift is hidden"><p class="lede">Your treasure waits upstairs.</p>${tail}
+  show(`${lockHTML(Q.code)}<h2 class="script" style="font-size:clamp(40px,11vw,56px)">You are worthy</h2>
+    <img class="photo reveal" src="${Q.gift}" alt="Where your gift is hidden"><p class="lede">Your treasure waits upstairs.</p>${tail}
     <button class="link" id="relive">Relive the story</button>`, { top: true, bind: el => {
       el.classList.add('done');
       burst(W/2, H*.4, 220); sfx('unlock', .6); setTimeout(() => sfx('confetti', .5), 500); setTimeout(() => say(NAR.win, 9000), 1200);
-      const v = $('video', el);
-      if (v){ music.stop(); v.addEventListener('ended', () => musicFor('story')); } else musicFor('story');
+      musicFor('story');
       $('#relive', el).addEventListener('click', () => { replay = true; story(0); });
   }});
 }
@@ -775,8 +789,7 @@ const CHECKPOINTS = () => [
   ['Round 2 · Spot B + clue',     { stage: 'hunt', r: 2, phase: 'found',  digits: [Q.code[0]] }],
   ['Round 3 · Locked (digit 7)',  { stage: 'hunt', r: 3, phase: 'locked', digits: [Q.code[0]] }],
   ['Round 3 · Spot C + clue',     { stage: 'hunt', r: 3, phase: 'found',  digits: [Q.code[0], Q.code[1]] }],
-  [Q.plan === 'B' ? 'Final · Chest code (873)' : 'Final · Locked (digit 3)', { stage: 'hunt', r: 4, phase: Q.plan === 'B' ? 'chestcode' : 'locked', digits: [Q.code[0], Q.code[1]] }],
-  ['Final mirror',                { stage: 'hunt', r: 4, phase: 'puzzle', digits: [...Q.code] }],
+  ['Final · The chest (873)',     { stage: 'hunt', r: 4, phase: 'chestcode', digits: [Q.code[0], Q.code[1]] }],
   ['The end',                     { stage: 'done', digits: [...Q.code] }]
 ];
 let menuOpen = false;
