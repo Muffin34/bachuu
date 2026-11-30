@@ -75,7 +75,7 @@ S.timers = S.timers || {}; S.tiles = S.tiles || {}; S.digits = S.digits || [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 
 /* ============ sound effects (from Muffi's library), played through Web Audio ============ */
-const SFX_NAMES = ['tap','swap','solve','scan','right','rightding','wrong','page','chest','confetti','unlock','burst','twinkle','tick','heartslow','heartfast','riser','beeps','timesup','granted','kiss'];
+const SFX_NAMES = ['tap','swap','solve','scan','right','rightding','wrong','page','chest','confetti','unlock','burst','twinkle','tick','heartslow','heartfast','riser','beeps','timesup','granted','kiss','rumble','glitch','pop','freeze'];
 const FUN = ['burp','moo','trombone','crickets','yay','wow','laugh','quack','gasp','angels','smooch','boing','suspense','scream'];
 const LOOPS = { tick: .22, heartslow: .45, heartfast: .55 };
 let muted = false, audioReady = false, actx = null, master = null;
@@ -138,7 +138,9 @@ const music = (() => {
     refresh: apply
   };
 })();
+let musicOverride = null;
 function musicFor(stage){
+  if (musicOverride) return music.go([musicOverride], Q.songVolume);
   if (stage === 'hunt') music.go(Q.puzzleSongs, Q.puzzleVolume);
   else if (stage === 'chest' || stage === 'worthy') music.go([Q.songId], Math.round(Q.songVolume * .45));
   else music.go([Q.songId], Q.songVolume);
@@ -201,6 +203,7 @@ addEventListener('resize', resize); resize(); frame();
 /* ============ screens + transitions ============ */
 let current = null;
 function show(html, opts = {}){
+  activeBoard = null;
   const el = document.createElement('section'); el.className = 'screen' + (opts.top ? ' top' : ''); el.innerHTML = html;
   $('#app').appendChild(el);
   if (current){ const old = current; old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 1000); }
@@ -445,6 +448,7 @@ function hunt(){
   if (ph === 'chestcode') return phaseChestCode();
 }
 function shuffled(n){ const a = [...Array(n*n).keys()]; do { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } } while (a.every((v, i) => v === i)); return a; }
+let activeBoard = null;
 function board(el, r, locked){
   const n = GRID[r], key = 'r' + r, img = SPOTS[r]();
   if (!S.tiles[key]) { S.tiles[key] = shuffled(n); save(); }
@@ -530,8 +534,12 @@ function board(el, r, locked){
     if (sel === t){ t.classList.remove('sel'); sel = null; return; }
     const s = sel; sel.classList.remove('sel'); sel = null; swap(s, t);
   });
-  return { unlock(){ el.classList.remove('locked'); const pl = el.querySelector('.padlock'); if (pl){ pl.style.transition = 'opacity .6s, transform .6s'; pl.style.opacity = 0; pl.style.transform = 'scale(1.6)'; setTimeout(() => pl.remove(), 700); } active = true; },
-           solved(fn){ onSolved = fn; }, peek(){ const p = el.querySelector('.peek'); p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 2200); } };
+  const api = { unlock(){ el.classList.remove('locked'); activeBoard = api; const pl = el.querySelector('.padlock'); if (pl){ pl.style.transition = 'opacity .6s, transform .6s'; pl.style.opacity = 0; pl.style.transform = 'scale(1.6)'; setTimeout(() => pl.remove(), 700); } active = true; },
+           solved(fn){ onSolved = fn; }, peek(){ const p = el.querySelector('.peek'); p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 2200); },
+           placeOne(){ if (!active) return false; const a = S.tiles[key], k = a.findIndex((v, i) => v !== i); if (k < 0) return false;
+             const t1 = el.querySelector(`.tile[data-c="${a[k]}"]`), t2 = el.querySelector(`.tile[data-c="${k}"]`); swap(t1, t2, t2); return true; } };
+  if (!locked) activeBoard = api;
+  return api;
 }
 function phasePuzzle(r){
   setBg(r === 4 ? 'chest' : 'stairs');
@@ -848,6 +856,7 @@ function remoteConnect(){
     let d; try { d = JSON.parse(e.data); } catch(err){ return; }
     if (d.event && d.event !== 'message') return;
     if (d.id){ if (seen.has(d.id)) return; seen.add(d.id); }
+    if (d.attachment && d.attachment.url){ playVoice(d.attachment.url); return; }
     let m; try { m = JSON.parse(d.message); } catch(err){ m = { t: 'sfx', k: String(d.message || '').trim() }; }
     handleRemote(m);
   };
@@ -856,12 +865,57 @@ function handleRemote(m){
   if (!m || typeof m !== 'object') return;
   if (m.t === 'sfx' && FUN.includes(m.k)){ if (!muted) playBuf('fun:' + m.k, .9); return; }
   if (m.t === 'say' && m.m){ say(String(m.m).slice(0, 160), 8000); return; }
+  if (m.t === 'freeze') return prankFreeze(Math.max(3, Math.min(15, +m.s || 5)));
+  if (m.t === 'quake') return prankQuake();
+  if (m.t === 'flip') return prankFlip(Math.max(3, Math.min(15, +m.s || 5)));
+  if (m.t === 'reshuffle') return prankReshuffle();
+  if (m.t === 'sticker' && m.e) return prankSticker(String(m.e).slice(0, 4));
+  if (m.t === 'hint') return remoteHint();
+  if (m.t === 'piece'){ if (activeBoard && activeBoard.placeOne()) say('A little magic from the Timelord ✨', 4000); return; }
+  if (m.t === 'song'){ musicOverride = m.id || null; if (gestured) musicFor(S.stage); return; }
   if (m.t === 'time' && T.key){
     const add = Math.max(-120, Math.min(600, parseInt(m.s, 10) || 0));
     S.timers[T.key] = Math.max(1, (S.timers[T.key] || 0) + add); save();
     if (add > 0 && $('#timelord').classList.contains('on')){ $('#timelord').classList.remove('on'); $('#app').classList.remove('frozen'); T.paused = menuOpen; }
     renderTimer(); burst(W - 60, 40, 60); if (add > 0) sfx('granted', .45);
   }
+}
+/* ---- pranks from the Timelord remote ---- */
+let prankOn = false;
+function prankLayer(cls, html){ const d = document.createElement('div'); d.className = 'prank ' + cls; d.innerHTML = html; document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); return d; }
+function endLayer(d, ms = 500){ d.classList.remove('on'); setTimeout(() => d.remove(), ms); }
+async function prankFreeze(sec){
+  if (prankOn) return; prankOn = true; T.paused = true; sfx('freeze', .55); vibrate(60);
+  const d = prankLayer('freeze', `<div class="eyebrow">Time has stopped</div><div style="font-size:64px">⏸</div><h2 class="script" style="font-size:clamp(34px,9vw,48px)">The Timelord has<br>frozen time</h2><div class="small" id="frzN">${sec}</div>`);
+  for (let i = sec; i > 0; i--){ const n = d.querySelector('#frzN'); if (n) n.textContent = i; await wait(1000); }
+  endLayer(d, 900); T.paused = menuOpen || $('#timelord').classList.contains('on'); prankOn = false;
+}
+function prankQuake(){ sfx('rumble', .7); vibrate([80, 40, 120, 40, 160]); $('#app').classList.remove('quake'); void $('#app').offsetWidth; $('#app').classList.add('quake'); setTimeout(() => $('#app').classList.remove('quake'), 2100); }
+async function prankFlip(sec){ if (prankOn) return; prankOn = true; sfx('swap', .6); document.body.classList.add('flipped'); await wait(sec * 1000); document.body.classList.remove('flipped'); sfx('swap', .6); prankOn = false; }
+async function prankReshuffle(){
+  if (prankOn) return; prankOn = true; sfx('glitch', .6);
+  const d = prankLayer('reshuffle', `<div class="eyebrow">Warning</div><h2 class="script" style="font-size:clamp(34px,9vw,46px)">Mirror reshuffling…</h2><div class="bar"><i></i></div><p class="small">Please do not close the app</p>`);
+  const bar = d.querySelector('.bar i');
+  for (let p = 0; p <= 100; p += 4){ bar.style.width = p + '%'; if (p % 20 === 0) sfx('swap', .3); await wait(110); }
+  d.querySelector('.script').textContent = 'Just kidding 😌'; d.querySelector('.small').textContent = 'Nothing changed. The Timelord says hi.'; sfx('pop', .6);
+  await wait(1800); endLayer(d); prankOn = false;
+}
+function prankSticker(e){ const d = prankLayer('sticker', `<span>${esc(e)}</span>`); sfx('pop', .7); vibrate(30); burst(W/2, H/2, 60); setTimeout(() => endLayer(d, 600), 2200); }
+function remoteHint(){
+  if (S.stage !== 'hunt') return;
+  if (S.phase === 'puzzle'){ if (activeBoard) activeBoard.peek(); say('A little peek, courtesy of the Timelord 👀', 4500); return; }
+  const n = S.phase === 'found' ? S.r : S.phase === 'locked' ? S.r - 1 : 3;
+  if (CLUES[n]) say('Hint: ' + CLUES[n].hint, 9000);
+}
+async function playVoice(url){
+  say('🎙️ A voice note from the Timelord…', 5000);
+  if (!audioReady || muted) return;
+  try {
+    const ab = await (await fetch(url)).arrayBuffer();
+    const buf = await new Promise((ok, no) => actx.decodeAudioData(ab, ok, no));
+    music.duck(true); const src = actx.createBufferSource(); src.buffer = buf; src.connect(master); src.start(0);
+    src.onended = () => { if (!T.key || ['calm', 'uneasy'].includes(stage(S.timers[T.key]))) music.duck(false); };
+  } catch(e){ say("Couldn't play the voice note on this phone 😅", 4000); }
 }
 remoteConnect();
 

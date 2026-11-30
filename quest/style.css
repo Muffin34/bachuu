@@ -236,6 +236,23 @@ body.whiteout::after{content:"";position:fixed;inset:0;z-index:80;pointer-events
 @keyframes whiteout{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
 .photo.reveal{animation:slowreveal 4.5s cubic-bezier(.2,.7,.2,1) both, zoomp 12s ease-in-out 4.5s infinite alternate}
 @keyframes slowreveal{0%{opacity:0;filter:blur(22px) brightness(.3);transform:scale(1.12)}40%{opacity:1;filter:blur(10px) brightness(.7)}100%{opacity:1;filter:none;transform:none}}
+/* ---------- Timelord pranks ---------- */
+.prank{position:fixed;inset:0;z-index:75;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;opacity:0;transition:opacity .5s;pointer-events:auto}
+.prank.on{opacity:1}
+.prank.freeze{background:rgba(120,190,255,.28);backdrop-filter:blur(3px) saturate(.4);-webkit-backdrop-filter:blur(3px) saturate(.4);transition:opacity .9s}
+.prank.freeze .script,.prank.freeze .eyebrow{color:#dff1ff;text-shadow:0 0 24px rgba(160,210,255,.9)}
+.prank.freeze .small{font-size:40px;font-weight:700;color:#dff1ff}
+.prank.reshuffle{background:rgba(7,5,13,.9)}
+.prank.reshuffle .bar{width:min(70vw,280px);height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.prank.reshuffle .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ember),var(--gold));transition:width .1s linear}
+.prank.sticker{pointer-events:none;background:none}
+.prank.sticker span{font-size:min(56vw,280px);line-height:1;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5));transform:scale(.2) rotate(-25deg)}
+.prank.sticker.on span{animation:stickerpop 2.2s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes stickerpop{0%{transform:scale(.2) rotate(-25deg)}25%{transform:scale(1.05) rotate(6deg)}35%{transform:scale(1) rotate(0)}85%{transform:scale(1);opacity:1}100%{transform:scale(1.3);opacity:0}}
+#app.quake{animation:quake .12s linear 17}
+@keyframes quake{0%{transform:translate(0,0)}20%{transform:translate(-9px,5px) rotate(-.8deg)}40%{transform:translate(8px,-6px) rotate(.6deg)}60%{transform:translate(-6px,-4px)}80%{transform:translate(7px,6px) rotate(-.5deg)}100%{transform:translate(0,0)}}
+#app,#fx,#stars,#hud,#timer,#sound{transition:rotate .7s cubic-bezier(.6,0,.2,1)}
+body.flipped #app,body.flipped #fx,body.flipped #stars,body.flipped .bg{rotate:180deg}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.25s!important}
 }

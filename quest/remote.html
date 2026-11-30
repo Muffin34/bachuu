@@ -9,31 +9,46 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <style>
-:root{--night:#0b0816;--panel:#171128;--gold:#f3c768;--gold-hi:#fae2a0;--ink:#fff7ec;--muted:rgba(255,247,236,.68);--line:rgba(243,199,104,.3);--ok:#8fe0ae;--warn:#ff9b7d;color-scheme:dark}
+:root{--night:#0b0816;--panel:#171128;--panel2:#1f1735;--gold:#f3c768;--gold-hi:#fae2a0;--ink:#fff7ec;--muted:rgba(255,247,236,.68);--line:rgba(243,199,104,.3);--ok:#8fe0ae;--warn:#ff9b7d;--ice:#9fd3ff;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--night);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh;padding:calc(env(safe-area-inset-top,0px) + 20px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(16px,env(safe-area-inset-left,0px));
+body{min-height:100vh;padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 80px) max(16px,env(safe-area-inset-left,0px));
   background:radial-gradient(60% 40% at 50% 0%,rgba(243,199,104,.12),transparent 70%),var(--night)}
-.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
 h1{font-family:Cinzel,serif;font-weight:700;font-size:24px;color:var(--gold);letter-spacing:.04em}
 .sub{color:var(--muted);font-size:14px;margin-top:4px}
 h2{font-family:Cinzel,serif;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.sfx{min-height:84px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:transform .1s,background .2s}
-.sfx span{font-size:28px}
-.sfx:active{transform:scale(.94)}
-.sfx.sent{background:rgba(143,224,174,.18);border-color:var(--ok)}
-.sfx:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+.grid.two{grid-template-columns:repeat(2,1fr)}
+.grid.four{grid-template-columns:repeat(4,1fr)}
+.tile{min-height:80px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;cursor:pointer;transition:transform .1s,background .2s;text-align:center}
+.tile span{font-size:28px;line-height:1}
+.tile small{font-weight:400;color:var(--muted);font-size:11px}
+.tile:active{transform:scale(.94)}
+.tile.sent{background:rgba(143,224,174,.18);border-color:var(--ok)}
+.tile.prank{background:linear-gradient(160deg,#2a1636,#171128)}
+.tile.rescue{background:linear-gradient(160deg,#16283a,#171128);border-color:rgba(159,211,255,.35)}
+.emoji{min-height:58px;font-size:30px}
+.note{min-height:52px;font-size:13.5px;font-weight:500;justify-content:center;text-align:left;align-items:flex-start;padding:10px 12px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 .row{display:flex;gap:10px}
 input{flex:1;min-width:0;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
-.btn{height:52px;padding:0 20px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:15px;color:#2a1a02;background:linear-gradient(180deg,var(--gold-hi),var(--gold));cursor:pointer}
+.btn{height:52px;padding:0 18px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:15px;color:#2a1a02;background:linear-gradient(180deg,var(--gold-hi),var(--gold));cursor:pointer;white-space:nowrap}
 .btn.ghost{background:var(--panel);color:var(--gold);border:1px solid var(--line)}
-.time{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-#status{font-size:13px;color:var(--muted);min-height:20px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+.tabs button.on{background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:#2a1a02;border-color:transparent}
+#rec{width:100%;height:84px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:16px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+#rec.on{background:rgba(255,90,80,.22);border-color:#ff6b5e;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,90,80,0)}}
+#status{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);background:rgba(11,8,22,.95);border-top:1px solid var(--line);
+  font-size:14px;color:var(--muted);text-align:center;backdrop-filter:blur(8px)}
 #status.ok{color:var(--ok)} #status.err{color:var(--warn)}
 .gate{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:20vh;text-align:center}
 .gate input{max-width:200px;text-align:center;letter-spacing:.5em;font-family:Cinzel,serif;font-size:24px}
-.note{font-size:12.5px;color:var(--muted);line-height:1.5}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:8px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -46,43 +61,136 @@ input{flex:1;min-width:0;height:52px;border-radius:14px;border:1px solid var(--l
     <p id="gateMsg" class="sub"></p>
   </section>
 
-  <main id="app" hidden style="display:flex;flex-direction:column;gap:22px">
-    <header><h1>Timelord Remote</h1><p class="sub">Press a button. It plays on Tasneem's phone while the quest is open.</p></header>
-    <section><h2>Funny sounds</h2><div class="grid" id="grid"></div></section>
-    <section><h2>Muffi says</h2>
+  <main id="app" hidden style="display:flex;flex-direction:column;gap:24px">
+    <header><h1>Timelord Remote</h1><p class="sub">Everything here happens on Tasneem's phone while the quest is open.</p></header>
+
+    <section><h2>😈 Pranks</h2><div class="grid two">
+      <button class="tile prank" data-cmd='{"t":"freeze","s":5}'><span>⏸</span>Freeze time<small>5 seconds, timer stops</small></button>
+      <button class="tile prank" data-cmd='{"t":"quake"}'><span>🌋</span>Earthquake<small>screen shakes + rumble</small></button>
+      <button class="tile prank" data-cmd='{"t":"flip","s":5}'><span>🙃</span>Upside down<small>5 seconds</small></button>
+      <button class="tile prank" data-cmd='{"t":"reshuffle"}'><span>🔀</span>Fake reshuffle<small>"just kidding" at the end</small></button>
+    </div></section>
+
+    <section><h2>💥 Sticker bomb</h2><div class="grid four" id="stickers"></div></section>
+
+    <section><h2>🛟 Rescue</h2><div class="grid two">
+      <button class="tile rescue" data-cmd='{"t":"hint"}'><span>💡</span>Drop a hint<small>peek on puzzles, hint on clues</small></button>
+      <button class="tile rescue" data-cmd='{"t":"piece"}'><span>🧩</span>Place one piece<small>snaps a piece into place</small></button>
+    </div></section>
+
+    <section><h2>💬 One-tap messages</h2>
+      <div class="tabs"><button class="on" data-tab="roast">😏 Roasts</button><button data-tab="love">💛 Love notes</button></div>
+      <div class="grid two" id="notes"></div>
+    </section>
+
+    <section><h2>✍️ Muffi says</h2>
       <form class="row" id="sayForm"><input id="sayIn" maxlength="160" placeholder="Type a message for her screen…" aria-label="Message"><button class="btn" type="submit">Send</button></form>
     </section>
-    <section><h2>Her timer</h2><div class="time">
-      <button class="btn ghost" data-time="30">+0:30</button><button class="btn ghost" data-time="60">+1:00</button><button class="btn ghost" data-time="180">+3:00</button>
+
+    <section><h2>🎙️ Voice note</h2>
+      <button id="rec" aria-label="Hold to record a voice note">🎙️ <span id="recTxt">Hold to record</span></button>
+      <p class="hint">Hold, speak (up to 15 seconds), let go to send. Works best when both phones are the same type, or when you're on an iPhone.</p>
+    </section>
+
+    <section><h2>🎵 Song switch</h2>
+      <form class="row" id="songForm"><input id="songIn" placeholder="Paste a YouTube link…" aria-label="YouTube link" autocomplete="off"><button class="btn" type="submit">Play</button></form>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" id="songMain" style="flex:1">Main song</button><button class="btn ghost" id="songNormal" style="flex:1">Back to normal</button></div>
+      <div class="grid two" id="recent" style="margin-top:10px"></div>
+    </section>
+
+    <section><h2>🔊 Funny sounds</h2><div class="grid" id="grid"></div></section>
+
+    <section><h2>⏳ Her timer</h2><div class="grid">
+      <button class="btn ghost" data-cmd='{"t":"time","s":30}'>+0:30</button><button class="btn ghost" data-cmd='{"t":"time","s":60}'>+1:00</button><button class="btn ghost" data-cmd='{"t":"time","s":180}'>+3:00</button>
     </div></section>
-    <p id="status" role="status"></p>
-    <p class="note">Her phone needs the quest open and internet. Sounds play only after she has tapped once in the quest, and not if she muted it. The relay allows roughly 250 presses a day from your phone.</p>
+
+    <p class="hint">Her phone needs the quest open and internet. Sounds play only after she has tapped once in the quest, and not if she muted it. The relay allows roughly 250 presses a day from your phone.</p>
   </main>
 </div>
+<p id="status" role="status" hidden></p>
 <script>
 const Q = window.QUEST;
-const SOUNDS = [['burp','🤢','Burp'],['moo','🐄','Moo'],['trombone','🎺','Fail'],['crickets','🦗','Crickets'],['yay','🙄','Meh yay'],['wow','😮','Wow'],
-  ['laugh','😂','Laugh'],['quack','🦆','Quack'],['gasp','😱','Gasp'],['angels','😇','Angels'],['smooch','💋','Smooch'],['boing','🤸','Boing'],['suspense','🎻','Suspense'],['scream','🦌','Scream']];
 const relay = new URLSearchParams(location.search).get('relay') || Q.remote.server;
 const url = `${relay}/${Q.remote.topic}`;
 const $ = s => document.querySelector(s);
-function unlock(){ $('#gate').hidden = true; $('#app').hidden = false; }
+const SOUNDS = [['burp','🤢','Burp'],['moo','🐄','Moo'],['trombone','🎺','Fail'],['crickets','🦗','Crickets'],['yay','🙄','Meh yay'],['wow','😮','Wow'],
+  ['laugh','😂','Laugh'],['quack','🦆','Quack'],['gasp','😱','Gasp'],['angels','😇','Angels'],['smooch','💋','Smooch'],['boing','🤸','Boing'],['suspense','🎻','Suspense'],['scream','🦌','Scream']];
+const STICKERS = ['😘','🤡','👑','🥟','🙈','💛','😂','🔥'];
+const NOTES = {
+  roast: ["Tick tock, shorty 🏃‍♀️","Are you solving or scrolling? 📱","Momo break is AFTER the quest 🥟","Careful on the stairs, clumsy 🙈","Even the lock is laughing at you 😂","CA-LLB and still stuck? 😏","Is the lazy mode on again? 🛋️","Need a stool to reach the answer? 🪜"],
+  love:  ["Proud of you 💛","You're doing amazing, Bachuu ✨","That laugh though 🥹","Almost there, my love 💛","Nazar na lage 🧿","I love you more 👉🏻👈🏻","Smartest girl in the house 👑","Happy birthday, my everything 🎂"]
+};
+
+/* gate */
+function unlock(){ $('#gate').hidden = true; $('#app').hidden = false; $('#status').hidden = false; $('#status').textContent = 'Ready ✦'; }
 try { if (sessionStorage.getItem('gqRemote') === '1') unlock(); } catch(e){}
 $('#gateForm').addEventListener('submit', e => { e.preventDefault();
   if ($('#pin').value === Q.timelordCode){ try { sessionStorage.setItem('gqRemote', '1'); } catch(err){} unlock(); } else { $('#gateMsg').textContent = 'Not quite'; $('#pin').value = ''; } });
-async function send(msg, label, btn){
-  const st = $('#status'); st.className = ''; st.textContent = 'Sending…';
-  try {
-    const r = await fetch(url, { method: 'POST', body: JSON.stringify(msg) });
-    if (!r.ok) throw new Error(r.status === 429 ? 'Daily limit reached on the relay. Try again tomorrow.' : 'Relay error ' + r.status);
-    st.className = 'ok'; st.textContent = `Sent: ${label} ✓`; navigator.vibrate && navigator.vibrate(15);
-    if (btn){ btn.classList.add('sent'); setTimeout(() => btn.classList.remove('sent'), 700); }
-  } catch(err){ st.className = 'err'; st.textContent = err.message.startsWith('Daily') || err.message.startsWith('Relay') ? err.message : 'Could not reach the relay. Check your internet.'; }
+
+/* sending */
+function status(text, cls = ''){ const st = $('#status'); st.className = cls; st.textContent = text; }
+async function post(body, headers = {}){
+  const r = await fetch(url, { method: body instanceof Blob ? 'PUT' : 'POST', body, headers });
+  if (!r.ok) throw new Error(r.status === 429 ? 'Daily limit reached on the relay. Try again tomorrow.' : r.status === 413 ? 'That voice note is too big. Keep it shorter.' : 'Relay error ' + r.status);
 }
-$('#grid').innerHTML = SOUNDS.map(([k, e, l]) => `<button class="sfx" data-k="${k}"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
-$('#grid').addEventListener('click', e => { const b = e.target.closest('.sfx'); if (b) send({ t: 'sfx', k: b.dataset.k }, b.textContent.trim(), b); });
+async function send(msg, label, btn){
+  status('Sending…');
+  try { await post(JSON.stringify(msg)); status(`Sent: ${label} ✓`, 'ok'); navigator.vibrate && navigator.vibrate(15);
+    if (btn){ btn.classList.add('sent'); setTimeout(() => btn.classList.remove('sent'), 700); } }
+  catch(err){ status(/^(Daily|Relay|That)/.test(err.message) ? err.message : 'Could not reach the relay. Check your internet.', 'err'); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-cmd]'); if (b) send(JSON.parse(b.dataset.cmd), b.textContent.trim().split('\n')[0], b); });
+
+/* stickers, sounds, notes */
+$('#stickers').innerHTML = STICKERS.map(s => `<button class="tile emoji" data-sticker="${s}" aria-label="Sticker ${s}">${s}</button>`).join('');
+$('#stickers').addEventListener('click', e => { const b = e.target.closest('[data-sticker]'); if (b) send({ t: 'sticker', e: b.dataset.sticker }, 'sticker ' + b.dataset.sticker, b); });
+$('#grid').innerHTML = SOUNDS.map(([k, e, l]) => `<button class="tile" data-k="${k}"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
+$('#grid').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) send({ t: 'sfx', k: b.dataset.k }, b.textContent.trim(), b); });
+let tab = 'roast';
+function renderNotes(){ $('#notes').innerHTML = NOTES[tab].map((n, i) => `<button class="tile note" data-i="${i}">${n}</button>`).join(''); }
+renderNotes();
+document.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => { tab = t.dataset.tab; document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === t)); renderNotes(); }));
+$('#notes').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) send({ t: 'say', m: NOTES[tab][+b.dataset.i] }, 'message', b); });
 $('#sayForm').addEventListener('submit', e => { e.preventDefault(); const m = $('#sayIn').value.trim(); if (!m) return; send({ t: 'say', m }, 'message'); $('#sayIn').value = ''; });
-document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => send({ t: 'time', s: +b.dataset.time }, b.textContent, b)));
+
+/* song switch with custom links */
+function ytId(s){ s = (s || '').trim(); const m = s.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(s) ? s : null); }
+let recent = []; try { recent = JSON.parse(localStorage.getItem('gqRecentSongs') || '[]'); } catch(e){}
+function renderRecent(){ $('#recent').innerHTML = recent.map(r => `<button class="tile note" data-song="${r.id}">▶ ${r.label}</button>`).join(''); }
+renderRecent();
+$('#songForm').addEventListener('submit', e => { e.preventDefault(); const raw = $('#songIn').value, id = ytId(raw);
+  if (!id){ status("That doesn't look like a YouTube link.", 'err'); return; }
+  send({ t: 'song', id }, 'song switch');
+  recent = [{ id, label: 'Song ' + id.slice(0, 5) }, ...recent.filter(r => r.id !== id)].slice(0, 6);
+  try { localStorage.setItem('gqRecentSongs', JSON.stringify(recent)); } catch(err){} renderRecent(); $('#songIn').value = ''; });
+$('#recent').addEventListener('click', e => { const b = e.target.closest('[data-song]'); if (b) send({ t: 'song', id: b.dataset.song }, 'song switch', b); });
+$('#songMain').addEventListener('click', e => send({ t: 'song', id: Q.songId }, 'main song', e.currentTarget));
+$('#songNormal').addEventListener('click', e => send({ t: 'song', id: null }, 'back to normal music', e.currentTarget));
+
+/* voice note: hold to record, release to send */
+let rec = null, chunks = [], recStart = 0, recTimer = null, stream = null;
+const mime = window.MediaRecorder ? (['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '') : '';
+async function startRec(e){
+  e.preventDefault(); if (rec) return;
+  if (!window.MediaRecorder){ status("This phone can't record voice notes in the browser.", 'err'); return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch(err){ status('Microphone blocked. Allow it in your browser settings.', 'err'); return; }
+  chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
+  rec.onstop = sendVoice; rec.start(); recStart = Date.now(); $('#rec').classList.add('on');
+  recTimer = setInterval(() => { const s = Math.floor((Date.now() - recStart) / 1000); $('#recTxt').textContent = `Recording… ${s}s (let go to send)`; if (s >= 15) stopRec(); }, 200);
+}
+function stopRec(){ if (!rec) return; clearInterval(recTimer); $('#rec').classList.remove('on'); $('#recTxt').textContent = 'Hold to record'; if (rec.state !== 'inactive') rec.stop(); stream && stream.getTracks().forEach(t => t.stop()); }
+async function sendVoice(){
+  const r = rec; rec = null; const dur = Date.now() - recStart;
+  if (dur < 600){ status('Too short. Hold the button while you speak.', 'err'); return; }
+  const type = (r.mimeType || mime || 'audio/webm').split(';')[0], ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+  const blob = new Blob(chunks, { type }); status('Sending voice note…');
+  try { await post(blob, { 'Filename': `timelord.${ext}` }); status('Voice note sent ✓', 'ok'); navigator.vibrate && navigator.vibrate(20); }
+  catch(err){ status(/^(Daily|Relay|That)/.test(err.message) ? err.message : 'Could not send the voice note.', 'err'); }
+}
+$('#rec').addEventListener('pointerdown', startRec);
+['pointerup','pointerleave','pointercancel'].forEach(ev => $('#rec').addEventListener(ev, stopRec));
+$('#rec').addEventListener('contextmenu', e => e.preventDefault());
 </script>
 </body>
 </html>
