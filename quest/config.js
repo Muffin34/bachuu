@@ -29,6 +29,10 @@ window.QUEST = {
   spotC: 'img/spotC.jpg',   // where clue card 3 (ROSE) is hidden
   gift:  'img/hiding.jpg',  // exact hiding spot of the gift, upstairs
 
+  // Remote soundboard (quest/remote.html): your phone sends, her phone plays.
+  // Relayed through ntfy.sh on this secret channel. Change the name to cut off any old remote.
+  remote: { server: 'https://ntfy.sh', topic: 'gq-ffc97b2cc69672e3e4718dca' },
+
   // The video wish shown at the end (put the file in img/), or null for a placeholder
   video: null               // e.g. 'img/wish.mp4'
 };

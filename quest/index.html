@@ -48,6 +48,12 @@
   <button class="link" id="lensClose">Close</button>
 </section>
 
+<section class="overlay" id="menu" role="dialog" aria-modal="true" aria-label="Timelord menu">
+  <div class="eyebrow">Timelord menu</div>
+  <div id="menuBody" style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:380px"></div>
+  <button class="link" id="menuClose">Close</button>
+</section>
+
 <script>
 (() => {
 const Q = window.QUEST;
@@ -68,18 +74,43 @@ try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e) { S = 
 S.timers = S.timers || {}; S.tiles = S.tiles || {}; S.digits = S.digits || [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 
-/* ============ sound effects (from Muffi's library) ============ */
-const SFX = {}; let muted = false, audioReady = false;
-['tap','swap','solve','scan','right','rightding','wrong','page','chest','confetti','unlock','burst','twinkle','tick','heartslow','heartfast','riser','beeps','timesup','granted','kiss']
-  .forEach(n => { const a = new Audio(`sfx/${n}.mp3`); a.preload = 'auto'; SFX[n] = a; });
+/* ============ sound effects (from Muffi's library), played through Web Audio ============ */
+const SFX_NAMES = ['tap','swap','solve','scan','right','rightding','wrong','page','chest','confetti','unlock','burst','twinkle','tick','heartslow','heartfast','riser','beeps','timesup','granted','kiss'];
+const FUN = ['burp','moo','trombone','crickets','yay','wow','laugh','quack','gasp','angels','smooch','boing','suspense','scream'];
 const LOOPS = { tick: .22, heartslow: .45, heartfast: .55 };
-Object.keys(LOOPS).forEach(n => SFX[n].loop = true);
-function sfx(n, vol = .55){ if (muted || !audioReady) return; const a = SFX[n].cloneNode(); a.volume = vol; a.play().catch(()=>{}); }
-function loop(n, on){ const a = SFX[n]; if (on && !muted && audioReady){ a.volume = LOOPS[n]; if (a.paused) a.play().catch(()=>{}); } else if (!on){ a.pause(); a.currentTime = 0; } }
-function unlockAudio(){
-  if (audioReady) return; audioReady = true;
-  Object.values(SFX).forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
+let muted = false, audioReady = false, actx = null, master = null;
+const BUF = {}, LOOPNODES = {};
+function loadBuf(name, path){
+  if (BUF[name]) return BUF[name];
+  BUF[name] = fetch(path).then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => actx.decodeAudioData(ab, ok, no))).catch(() => null);
+  return BUF[name];
 }
+function unlockAudio(){
+  if (audioReady) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(actx.destination);
+    const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(master); src.start(0);   // iOS unlock
+    actx.resume && actx.resume();
+    audioReady = true;
+    SFX_NAMES.forEach(n => loadBuf(n, `sfx/${n}.mp3`)); FUN.forEach(n => loadBuf('fun:' + n, `sfx/fun/${n}.mp3`));
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (actx && document.visibilityState === 'visible' && actx.state !== 'running') actx.resume(); });
+async function playBuf(name, vol, loopIt){
+  if (!audioReady) return null;
+  const path = name.startsWith('fun:') ? `sfx/fun/${name.slice(4)}.mp3` : `sfx/${name}.mp3`;
+  const buf = await loadBuf(name, path); if (!buf) return null;
+  if (actx.state !== 'running') { try { await actx.resume(); } catch(e){} }
+  const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = buf; src.loop = !!loopIt; g.gain.value = vol;
+  src.connect(g); g.connect(master); src.start(0); return { src, g };
+}
+function sfx(n, vol = .55){ if (!muted) playBuf(n, vol); }
+function loop(n, on){
+  if (on && !muted && audioReady){ if (!LOOPNODES[n]) { LOOPNODES[n] = 'pending'; playBuf(n, LOOPS[n], true).then(node => { if (LOOPNODES[n] === 'pending') LOOPNODES[n] = node; else node && node.src.stop(); }); } }
+  else if (!on && LOOPNODES[n]){ const node = LOOPNODES[n]; LOOPNODES[n] = null; if (node && node !== 'pending') { try { node.src.stop(); } catch(e){} } }
+}
+function setMuted(m){ muted = m; if (master) master.gain.value = m ? 0 : 1; }
 
 /* ============ music (YouTube) ============ */
 const music = (() => {
@@ -112,9 +143,15 @@ function musicFor(stage){
   else if (stage === 'chest' || stage === 'worthy') music.go([Q.songId], Math.round(Q.songVolume * .45));
   else music.go([Q.songId], Q.songVolume);
 }
+/* sound button: tap = mute/unmute · long-press (1.6s) = secret Timelord menu */
+let pressT = null, longPressed = false;
+$('#sound').addEventListener('pointerdown', () => { longPressed = false; clearTimeout(pressT); pressT = setTimeout(() => { longPressed = true; vibrate(40); openMenu(); }, 1600); });
+['pointerup','pointerleave','pointercancel'].forEach(ev => $('#sound').addEventListener(ev, () => clearTimeout(pressT)));
+$('#sound').addEventListener('contextmenu', e => e.preventDefault());
 $('#sound').addEventListener('click', e => {
-  e.stopPropagation(); muted = !muted; $('#sound').textContent = muted ? '🔇' : '🔊'; music.refresh();
-  if (muted) Object.keys(LOOPS).forEach(n => SFX[n].pause()); else timerFx(true);
+  e.stopPropagation(); if (longPressed) { longPressed = false; return; }
+  setMuted(!muted); $('#sound').textContent = muted ? '🔇' : '🔊'; music.refresh();
+  if (muted) Object.keys(LOOPS).forEach(n => loop(n, false)); else timerFx(true);
 });
 
 /* ============ backgrounds ============ */
@@ -727,6 +764,93 @@ let gestured = false;
 function firstGesture(){ if (gestured) return; gestured = true; unlockAudio(); }
 document.addEventListener('pointerdown', () => { if (!gestured){ firstGesture(); if (S.stage && S.stage !== 'intro') musicFor(S.stage); } }, { capture: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.introSeen) save(); });
+
+/* ============ secret Timelord menu: checkpoints + reset ============ */
+const CHECKPOINTS = () => [
+  ['Story · beginning',           { stage: 'story', slide: 0 }],
+  ['Locked chest',                { stage: 'chest', tries: 0 }],
+  ['Round 1 · Puzzle',            { stage: 'hunt', r: 1, phase: 'puzzle', digits: [] }],
+  ['Round 1 · Spot A + clue',     { stage: 'hunt', r: 1, phase: 'found',  digits: [] }],
+  ['Round 2 · Locked (digit 8)',  { stage: 'hunt', r: 2, phase: 'locked', digits: [] }],
+  ['Round 2 · Spot B + clue',     { stage: 'hunt', r: 2, phase: 'found',  digits: [Q.code[0]] }],
+  ['Round 3 · Locked (digit 7)',  { stage: 'hunt', r: 3, phase: 'locked', digits: [Q.code[0]] }],
+  ['Round 3 · Spot C + clue',     { stage: 'hunt', r: 3, phase: 'found',  digits: [Q.code[0], Q.code[1]] }],
+  [Q.plan === 'B' ? 'Final · Chest code (873)' : 'Final · Locked (digit 3)', { stage: 'hunt', r: 4, phase: Q.plan === 'B' ? 'chestcode' : 'locked', digits: [Q.code[0], Q.code[1]] }],
+  ['Final mirror',                { stage: 'hunt', r: 4, phase: 'puzzle', digits: [...Q.code] }],
+  ['The end',                     { stage: 'done', digits: [...Q.code] }]
+];
+let menuOpen = false;
+function openMenu(){
+  menuOpen = true; T.paused = true; $('#menu').classList.add('on');
+  let unlocked = false; try { unlocked = sessionStorage.getItem('gqMenu') === '1'; } catch(e){}
+  unlocked ? menuList() : menuPin();
+}
+function closeMenu(){ menuOpen = false; $('#menu').classList.remove('on'); if (!$('#timelord').classList.contains('on')) T.paused = false; }
+$('#menuClose').addEventListener('click', closeMenu);
+function menuPin(){
+  let entry = '';
+  $('#menuBody').innerHTML = `<p class="small">Timelord code</p><div class="lock" id="mpS"><span></span><span></span><span></span></div><div class="msg" id="mpM"></div><div class="keypad" id="mpP"></div>`;
+  const paint = () => [...$('#mpS').children].forEach((x, i) => { x.textContent = entry[i] ? '•' : ''; x.className = entry[i] ? 'got' : ''; });
+  keypad($('#mpP'), k => {
+    if (k === '⌫'){ entry = entry.slice(0, -1); return paint(); }
+    if (entry.length >= 3) return; entry += k; paint();
+    if (entry.length === 3) setTimeout(() => {
+      if (entry === Q.timelordCode){ try { sessionStorage.setItem('gqMenu', '1'); } catch(e){} menuList(); }
+      else { $('#mpS').classList.add('shake'); $('#mpM').textContent = 'Not quite'; setTimeout(() => { $('#mpS').classList.remove('shake'); entry = ''; paint(); }, 500); }
+    }, 200);
+  });
+}
+function menuList(){
+  const st = remoteState;
+  $('#menuBody').innerHTML = `
+    <p class="small">Remote soundboard: <b style="color:${st === 'connected' ? '#8fe0ae' : 'var(--ember)'}">${st}</b></p>
+    <div style="width:100%;display:grid;gap:8px">${CHECKPOINTS().map(([label], i) => `<button class="chip" data-cp="${i}" style="width:100%;text-align:left">↪ ${label}</button>`).join('')}</div>
+    <button class="chip" id="resetAll" style="width:100%;color:var(--ember);border-color:rgba(255,138,104,.6)">⟲ Reset everything</button>`;
+  $('#menuBody').querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => goCheckpoint(CHECKPOINTS()[+b.dataset.cp][1])));
+  $('#resetAll').addEventListener('click', () => {
+    $('#menuBody').innerHTML = `<p class="lede">Reset everything?</p><p class="small">All progress is wiped and the quest starts from the moon intro.</p>
+      <button class="btn" id="resetYes">Yes, reset</button><button class="link" id="resetNo">Cancel</button>`;
+    $('#resetYes').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch(e){} S = { timers: {}, tiles: {}, digits: [] }; location.href = location.pathname; });
+    $('#resetNo').addEventListener('click', menuList);
+  });
+}
+function goCheckpoint(cp){
+  clearInterval(slideT); stopTimer(); closeLens(); $('#timelord').classList.remove('on'); $('#app').classList.remove('frozen');
+  $('#bars').classList.remove('on'); $('#hud').classList.remove('on');
+  S = Object.assign({ timers: {}, tiles: {}, digits: [] }, { introSeen: true }, JSON.parse(JSON.stringify(cp)));
+  save(); closeMenu(); firstGesture(); musicFor(S.stage); resume();
+}
+
+/* ============ remote soundboard listener (your phone → her phone) ============ */
+let remoteState = 'off', es = null; const seen = new Set();
+function remoteConnect(){
+  if (!Q.remote || !Q.remote.topic || !window.EventSource) return;
+  let server = Q.remote.server;
+  try { const o = new URLSearchParams(location.search).get('relay') || sessionStorage.getItem('gqRelay'); if (o){ server = o; sessionStorage.setItem('gqRelay', o); } } catch(e){}
+  remoteState = 'connecting…';
+  es = new EventSource(`${server}/${Q.remote.topic}/sse`);
+  es.onopen = () => { remoteState = 'connected'; };
+  es.onerror = () => { remoteState = 'reconnecting…'; };
+  es.onmessage = e => {
+    let d; try { d = JSON.parse(e.data); } catch(err){ return; }
+    if (d.event && d.event !== 'message') return;
+    if (d.id){ if (seen.has(d.id)) return; seen.add(d.id); }
+    let m; try { m = JSON.parse(d.message); } catch(err){ m = { t: 'sfx', k: String(d.message || '').trim() }; }
+    handleRemote(m);
+  };
+}
+function handleRemote(m){
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'sfx' && FUN.includes(m.k)){ if (!muted) playBuf('fun:' + m.k, .9); return; }
+  if (m.t === 'say' && m.m){ say(String(m.m).slice(0, 160), 8000); return; }
+  if (m.t === 'time' && T.key){
+    const add = Math.max(-120, Math.min(600, parseInt(m.s, 10) || 0));
+    S.timers[T.key] = Math.max(1, (S.timers[T.key] || 0) + add); save();
+    if (add > 0 && $('#timelord').classList.contains('on')){ $('#timelord').classList.remove('on'); $('#app').classList.remove('frozen'); T.paused = menuOpen; }
+    renderTimer(); burst(W - 60, 40, 60); if (add > 0) sfx('granted', .45);
+  }
+}
+remoteConnect();
 
 /* ============ start ============ */
 const params = new URLSearchParams(location.search);
