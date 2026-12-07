@@ -462,11 +462,15 @@ function board(el, r, locked){
     const ar = Math.min(Math.max(probe.naturalWidth / probe.naturalHeight, .56), 1.8);
     el.style.aspectRatio = ar; el.style.width = `min(${el.closest('.compact') ? 54 : 84}vw, ${ar >= 1 ? 380 : 340}px, ${(el.closest('.compact') ? 28 : 44) * ar}vh)`;
   }; probe.src = img;
-  const place = () => [...el.querySelectorAll('.tile')].forEach(t => {
+  let placedOnce = false;
+  const place = () => { [...el.querySelectorAll('.tile')].forEach(t => {
     const c = +t.dataset.c, slot = S.tiles[key].indexOf(c);
+    // enchanted mist: a piece stays veiled until it sits in its correct spot
+    const was = t.classList.contains('right'), now = slot === c; t.classList.toggle('right', now);
+    if (now && !was && placedOnce){ t.classList.remove('glint'); void t.offsetWidth; t.classList.add('glint'); sfx('twinkle', .2); }
     Object.assign(t.style, { width: `calc(${100/n}% - 3px)`, height: `calc(${100/n}% - 3px)`, left: `calc(${(slot % n)*100/n}% + 1.5px)`, top: `calc(${Math.floor(slot/n)*100/n}% + 1.5px)`,
       backgroundImage: `url(${img})`, backgroundSize: `${n*100}% ${n*100}%`, backgroundPosition: `${(c % n)*100/(n - 1)}% ${Math.floor(c/n)*100/(n - 1)}%` });
-  });
+  }); placedOnce = true; };
   place();
   let sel = null, onSolved = null, active = !locked;
   const tileAt = slot => el.querySelector(`.tile[data-c="${S.tiles[key][slot]}"]`);

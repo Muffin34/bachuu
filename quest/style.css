@@ -134,7 +134,7 @@ img{display:block;max-width:100%}
 
 /* ---------- puzzle ---------- */
 .board{position:relative;width:min(80vw,340px,46vh);aspect-ratio:4/5;border-radius:10px;transition:filter .9s}
-.board.locked{filter:blur(9px) brightness(.75)}
+.board.locked{filter:blur(24px) brightness(.5) saturate(.3)}
 .tile{position:absolute;border-radius:4px;background-repeat:no-repeat;box-shadow:0 2px 8px rgba(0,0,0,.4);
   transition:left .45s cubic-bezier(.3,.8,.3,1), top .45s cubic-bezier(.3,.8,.3,1), transform .25s, box-shadow .25s, border-radius .6s;animation:bob 3.2s ease-in-out infinite}
 .tile:nth-child(odd){animation-delay:-1.6s}
@@ -149,9 +149,9 @@ img{display:block;max-width:100%}
 .board.solved .tile{animation:none;border-radius:0;box-shadow:none;transform:none}
 .board.solved{box-shadow:0 0 0 2px var(--gold),0 0 40px rgba(243,199,104,.7)}
 .padlock{position:absolute;inset:0;display:grid;place-items:center;font-size:54px;filter:drop-shadow(0 0 16px rgba(243,199,104,.9));animation:float 3s ease-in-out infinite;z-index:3}
-.ghost{position:absolute;inset:0;background-size:100% 100%;border-radius:10px;pointer-events:none;z-index:3;transition:opacity .6s}
+.ghost{position:absolute;inset:0;background-size:100% 100%;filter:blur(6px) saturate(.4);border-radius:10px;pointer-events:none;z-index:3;transition:opacity .6s}
 .board.solved .ghost,.board.locked .ghost{opacity:0!important}
-.peek{position:absolute;inset:0;background-position:center;background-size:100% 100%;border-radius:10px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:4}
+.peek{position:absolute;inset:0;background-position:center;background-size:100% 100%;filter:blur(9px) saturate(.35) brightness(.95);border-radius:10px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:4}
 .peek.on{opacity:1}
 .photo{width:min(76vw,320px,42vh);aspect-ratio:4/5;object-fit:cover;border-radius:16px;border:2px solid var(--gold);box-shadow:0 0 28px rgba(243,199,104,.35);
   animation:sharpen 1.4s ease both, zoomp 12s ease-in-out 1.4s infinite alternate}
@@ -227,14 +227,14 @@ video.wish{width:min(76vw,320px);border-radius:16px;border:2px solid var(--gold)
 #nar.top{top:calc(var(--top) + 66px);bottom:auto;transform:translateY(-160%)}
 #nar.top.on{transform:none}
 .done .video{aspect-ratio:16/9;width:min(70vw,300px)}
-.done .photo{width:min(64vw,260px,32vh)}
+.done .photo:not(.reveal){width:min(64vw,260px,32vh)}
 /* chest bursting open */
 #app.charge{animation:tremble .12s linear infinite}
 @keyframes tremble{25%{transform:translate(2px,-2px) rotate(.3deg)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px) rotate(-.3deg)}}
 body.glowup .bg.on{filter:brightness(1.5) saturate(1.3);transition:filter 2.2s ease}
 body.whiteout::after{content:"";position:fixed;inset:0;z-index:80;pointer-events:none;background:radial-gradient(circle at 50% 60%,#fff8e4,#ffd98a 45%,rgba(255,200,120,.0) 90%);animation:whiteout .9s ease-out forwards}
 @keyframes whiteout{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
-.photo.reveal{animation:slowreveal 4.5s cubic-bezier(.2,.7,.2,1) both, zoomp 12s ease-in-out 4.5s infinite alternate}
+.photo.reveal{aspect-ratio:auto;height:auto;width:min(90vw,560px);object-fit:contain;animation:slowreveal 4.5s cubic-bezier(.2,.7,.2,1) both, zoomp 12s ease-in-out 4.5s infinite alternate}
 @keyframes slowreveal{0%{opacity:0;filter:blur(22px) brightness(.3);transform:scale(1.12)}40%{opacity:1;filter:blur(10px) brightness(.7)}100%{opacity:1;filter:none;transform:none}}
 /* ---------- Timelord pranks ---------- */
 .prank{position:fixed;inset:0;z-index:75;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;opacity:0;transition:opacity .5s;pointer-events:auto}
@@ -253,6 +253,16 @@ body.whiteout::after{content:"";position:fixed;inset:0;z-index:80;pointer-events
 @keyframes quake{0%{transform:translate(0,0)}20%{transform:translate(-9px,5px) rotate(-.8deg)}40%{transform:translate(8px,-6px) rotate(.6deg)}60%{transform:translate(-6px,-4px)}80%{transform:translate(7px,6px) rotate(-.5deg)}100%{transform:translate(0,0)}}
 #app,#fx,#stars,#hud,#timer,#sound{transition:rotate .7s cubic-bezier(.6,0,.2,1)}
 body.flipped #app,body.flipped #fx,body.flipped #stars,body.flipped .bg{rotate:180deg}
+/* enchanted mist on puzzle pieces: clears only when a piece is in its right spot */
+.tile{overflow:hidden}
+.tile::after{content:"";position:absolute;inset:0;pointer-events:none;
+  backdrop-filter:blur(10px) saturate(.25) brightness(.92);-webkit-backdrop-filter:blur(10px) saturate(.25) brightness(.92);
+  background:linear-gradient(115deg,rgba(243,199,104,.10) 20%,rgba(255,236,190,.42) 40%,rgba(243,199,104,.10) 60%),linear-gradient(160deg,rgba(243,199,104,.30),rgba(120,80,170,.30));
+  background-size:250% 100%,100% 100%;animation:mist 4.5s linear infinite;transition:opacity .8s ease}
+@keyframes mist{from{background-position:150% 0,0 0}to{background-position:-100% 0,0 0}}
+.tile.right::after,.board.solved .tile::after{opacity:0}
+.tile.glint{animation:glint .9s ease-out}
+@keyframes glint{0%{box-shadow:0 0 0 0 rgba(255,226,160,.95)}100%{box-shadow:0 0 0 14px rgba(255,226,160,0)}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.25s!important}
 }
