@@ -25,7 +25,7 @@ window.QUEST = {
   cards: ['MOON', 'STAR', 'ROSE'],
 
   // Photos of the hiding spots (put the real photos in img/ with these names)
-  spotA: 'img/test-photo.jpg',   // TEST PHOTO for now. Real one: 'img/spotA.jpg' (where clue card 1, MOON, is hidden)
+  spotA: 'img/spotA.jpg',   // where clue card 1 (MOON) is hidden
   spotB: 'img/spotB.jpg',   // where clue card 2 (STAR) is hidden
   spotC: 'img/spotC.jpg',   // where clue card 3 (ROSE) is hidden
   gift:  'img/hiding.jpg',  // exact hiding spot of the gift, upstairs
