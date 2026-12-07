@@ -454,7 +454,8 @@ function board(el, r, locked){
   if (!S.tiles[key]) { S.tiles[key] = shuffled(n); save(); }
   const ord = S.tiles[key];
   el.classList.toggle('locked', !!locked);
-  el.innerHTML = ord.map((c, slot) => `<button class="tile" data-c="${c}" aria-label="Piece ${slot + 1}"></button>`).join('')
+  el.innerHTML = ord.map((c, slot) => `<button class="tile" data-c="${c}" aria-label="Piece ${c + 1}"><span class="num">${c + 1}</span></button>`).join('')
+    + `<div class="slots" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)" aria-hidden="true">${Array.from({length: n * n}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>`
     + `<div class="ghost" style="background-image:url(${img});opacity:${Q.puzzleHint ?? .03}" aria-hidden="true"></div>`
     + `<div class="peek" style="background-image:url(${img})"></div>` + (locked ? '<div class="padlock">🔒</div>' : '');
   // match the board to the photo's shape so pieces are never squashed
@@ -540,6 +541,7 @@ function board(el, r, locked){
   });
   const api = { unlock(){ el.classList.remove('locked'); activeBoard = api; const pl = el.querySelector('.padlock'); if (pl){ pl.style.transition = 'opacity .6s, transform .6s'; pl.style.opacity = 0; pl.style.transform = 'scale(1.6)'; setTimeout(() => pl.remove(), 700); } active = true; },
            solved(fn){ onSolved = fn; }, peek(){ const p = el.querySelector('.peek'); p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 2200); },
+           async solveAll(){ for (let i = 0; i < n * n && active; i++){ if (!api.placeOne()) break; await wait(420); } },
            placeOne(){ if (!active) return false; const a = S.tiles[key], k = a.findIndex((v, i) => v !== i); if (k < 0) return false;
              const t1 = el.querySelector(`.tile[data-c="${a[k]}"]`), t2 = el.querySelector(`.tile[data-c="${k}"]`); swap(t1, t2, t2); return true; } };
   if (!locked) activeBoard = api;
@@ -556,7 +558,10 @@ function phasePuzzle(r){
       const key = r + 'p'; startTimer(key);
       const showPeek = () => { $('#peekBtn', el).hidden = false; };
       const left = S.timers[key]; if (Q.taskSeconds - left >= 45) showPeek(); else setTimeout(showPeek, (45 - (Q.taskSeconds - left)) * 1000);
-      $('#peekBtn', el).addEventListener('click', () => b.peek());
+      S.peeks = S.peeks || {}; const pk = 'r' + r;
+      const peekLabel = () => { const left = 2 - (S.peeks[pk] || 0); $('#peekBtn', el).textContent = left > 0 ? `👁 Peek at the picture (${left} left)` : '👁 No peeks left'; $('#peekBtn', el).disabled = left <= 0; };
+      peekLabel();
+      $('#peekBtn', el).addEventListener('click', () => { if ((S.peeks[pk] || 0) >= 2) return; S.peeks[pk] = (S.peeks[pk] || 0) + 1; save(); b.peek(); peekLabel(); });
       if (r === 1) setTimeout(() => say(NAR.p1), 1200);
   }});
 }
@@ -875,6 +880,7 @@ function handleRemote(m){
   if (m.t === 'reshuffle') return prankReshuffle();
   if (m.t === 'sticker' && m.e) return prankSticker(String(m.e).slice(0, 4));
   if (m.t === 'hint') return remoteHint();
+  if (m.t === 'solve'){ if (activeBoard){ say('The Timelord waves his hand… ✨', 4000); activeBoard.solveAll(); } return; }
   if (m.t === 'piece'){ if (activeBoard && activeBoard.placeOne()) say('A little magic from the Timelord ✨', 4000); return; }
   if (m.t === 'song'){ musicOverride = m.id || null; if (gestured) musicFor(S.stage); return; }
   if (m.t === 'time' && T.key){

@@ -18,8 +18,8 @@ window.QUEST = {
   taskSeconds: 180,
   timelordCode: '585',
 
-  // Puzzle hint: a faint ghost of the finished picture over the pieces (0 = off, 0.03 = 3%)
-  puzzleHint: 0.03,
+  // Puzzle hint: a faint ghost of the finished picture over the pieces (0 = off, 0.30 = 30%, softly blurred)
+  puzzleHint: 0.30,
 
   // Clue cards: the word printed under each QR (also typed if the camera is blocked)
   cards: ['MOON', 'STAR', 'ROSE'],
