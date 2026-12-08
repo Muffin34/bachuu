@@ -3,7 +3,7 @@ window.QUEST = {
   // The ending is always: chest returns → she enters all 3 digits → it bursts open → photo of the gift's hiding spot.
   // 'A' = the gift upstairs is also in a real lock box (the last screen reminds her of the code)
   // 'B' = no real lock box upstairs (the last screen says "No lock needed")
-  plan: 'A',
+  plan: 'B',
 
   // The 3-digit code, in order: [sister's digit, Mumma's digit, Papa's digit]
   code: ['8', '7', '3'],
