@@ -102,7 +102,7 @@ async function playBuf(name, vol, loopIt){
   const path = name.startsWith('fun:') ? `sfx/fun/${name.slice(4)}.mp3` : `sfx/${name}.mp3`;
   const buf = await loadBuf(name, path); if (!buf) return null;
   if (actx.state !== 'running') { try { await actx.resume(); } catch(e){} }
-  const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = buf; src.loop = !!loopIt; g.gain.value = vol;
+  const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = buf; src.loop = !!loopIt; g.gain.value = Math.min(1, vol * (Q.sfxBoost || 1));
   src.connect(g); g.connect(master); src.start(0); return { src, g };
 }
 function sfx(n, vol = .55){ if (!muted) playBuf(n, vol); }
@@ -301,6 +301,40 @@ keypad($('#tlPad'), k => {
     } else { sfx('wrong', .4); $('#tlSlots').classList.add('shake'); $('#tlMsg').textContent = 'Only the Timelord knows it 😏'; setTimeout(() => { $('#tlSlots').classList.remove('shake'); tlEntry = ''; paintTl(); }, 500); }
   }, 200);
 });
+
+/* ============ sound check (before the moon intro) ============ */
+function soundCheck(){
+  setBg(null); lanOn = false; $('#stars').style.transition = 'opacity 1.6s'; $('#stars').style.opacity = .55;
+  let chimeT = null;
+  show(`<div class="gate">
+      <div class="gate-orb" aria-hidden="true">🎧</div>
+      <h2 class="rise d1">Before the magic begins…</h2>
+      <p class="lede rise d2" id="gTxt">This story has music and little sounds.<br>Tap below to test them.</p>
+      <div class="rise d3"><button class="btn" id="gTest">🔊 Play the sound</button></div>
+      <div class="gate-step" id="gStep" hidden>
+        <p class="gate-tip">Turn your volume <b>all the way up</b><br>and <b>silent mode off</b> 🎧</p>
+        <button class="btn" id="gGo">I can hear it ✦</button>
+        <button class="chip" id="gNo">I can't hear anything</button>
+      </div>
+    </div>`,
+  { bind: el => {
+      const chime = () => sfx('twinkle', 1);
+      $('#gTest', el).addEventListener('click', () => {
+        firstGesture(); musicFor('story'); music.duck(true);
+        chime(); clearInterval(chimeT); chimeT = setInterval(chime, 1500);
+        $('#gTest', el).parentNode.hidden = true; $('#gTxt', el).textContent = 'Can you hear the chimes? ✨'; $('#gStep', el).hidden = false;
+      });
+      $('#gNo', el).addEventListener('click', () => {
+        $('#gTxt', el).innerHTML = 'Press the <b>volume up</b> button on the side of your phone a few times.<br>On iPhone, flip the <b>silent switch</b> so no orange shows.';
+        chime();
+      });
+      $('#gGo', el).addEventListener('click', e => {
+        clearInterval(chimeT); sfx('rightding', 1); music.duck(false);
+        S.soundChecked = true; save(); sweepFrom(e.clientX, e.clientY);
+        setTimeout(intro, 700);
+      });
+  }});
+}
 
 /* ============ intro (first visit only) ============ */
 const MOON = { x: .526, y: .105, r: .128, iw: 1520, ih: 2688 };
@@ -933,9 +967,9 @@ remoteConnect();
 const params = new URLSearchParams(location.search);
 if (params.has('reset')){ try { localStorage.removeItem(KEY); } catch(e){} S = { timers: {}, tiles: {}, digits: [] }; history.replaceState(null, '', location.pathname); }
 const card = params.get('card');
-if (card){ history.replaceState(null, '', location.pathname); const res = handleCard(card); if (res.ok){ hunt(); } else if (S.introSeen) welcome(); else intro(); }
+if (card){ history.replaceState(null, '', location.pathname); const res = handleCard(card); if (res.ok){ hunt(); } else if (S.introSeen) welcome(); else soundCheck(); }
 else if (S.introSeen && S.stage) welcome();
-else intro();
+else soundCheck();
 })();
 </script>
 </body>

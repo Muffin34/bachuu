@@ -11,8 +11,9 @@ window.QUEST = {
   // Music (YouTube video IDs)
   songId: 'CnEqrgMlWLQ',                        // main song: intro, story, finale
   puzzleSongs: ['X9y5ka70Qto', 'fvUW0Po9Fcc'],  // hunt music, alternating
-  songVolume: 80,                               // 0-100
+  songVolume: 100,                              // 0-100 (full strength)
   puzzleVolume: 25,                             // about -12 dB
+  sfxBoost: 1.6,                                // sound effects louder (1 = original, capped at 100%)
 
   // Timer per task (seconds) and the Timelord's secret code for +3:00
   taskSeconds: 180,

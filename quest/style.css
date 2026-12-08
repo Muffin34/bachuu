@@ -274,3 +274,13 @@ body.flipped #app,body.flipped #fx,body.flipped #stars,body.flipped .bg{rotate:1
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.25s!important}
 }
 @media (min-width:700px){ .lede{font-size:23px} }
+
+/* sound check */
+.gate{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:0 16px}
+.gate-orb{font-size:54px;width:112px;height:112px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,rgba(243,199,104,.28),rgba(243,199,104,0) 70%);box-shadow:0 0 60px rgba(243,199,104,.25);animation:orbFloat 3.2s ease-in-out infinite}
+.gate h2{margin:0}
+.gate-step{display:flex;flex-direction:column;align-items:center;gap:14px;animation:gateIn .8s both}
+@keyframes gateIn{from{opacity:0;transform:translateY(14px);filter:blur(6px)}}
+@keyframes orbFloat{50%{transform:translateY(-8px) scale(1.04);box-shadow:0 0 90px rgba(243,199,104,.42)}}
+.gate-step[hidden]{display:none}
+.gate-tip{font-size:18px;line-height:1.5;margin:4px 0;padding:14px 18px;border-radius:16px;background:rgba(20,12,34,.55);border:1px solid rgba(243,199,104,.4)}
